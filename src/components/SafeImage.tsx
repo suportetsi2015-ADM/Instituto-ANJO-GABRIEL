@@ -1,3 +1,4 @@
+
 import { useState } from 'react';
 import { BrandMark } from './BrandMark';
 
@@ -18,6 +19,10 @@ export function SafeImage({
 }: SafeImageProps) {
   const [hasError, setHasError] = useState(false);
 
+  const normalizedSrc = src.startsWith('/')
+    ? `${import.meta.env.BASE_URL}${src.slice(1)}`
+    : src;
+
   if (hasError) {
     return (
       <div
@@ -27,7 +32,9 @@ export function SafeImage({
       >
         <BrandMark className="w-12 h-12 mb-3 opacity-80" />
         {fallbackTitle && (
-          <p className="text-sm font-medium text-[#102B70]/80">{fallbackTitle}</p>
+          <p className="text-sm font-medium text-[#102B70]/80">
+            {fallbackTitle}
+          </p>
         )}
       </div>
     );
@@ -35,7 +42,7 @@ export function SafeImage({
 
   return (
     <img
-      src={src}
+      src={normalizedSrc}
       alt={alt}
       loading={loading}
       referrerPolicy="no-referrer"
