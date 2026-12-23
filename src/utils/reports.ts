@@ -158,8 +158,8 @@ export async function exportRequestsToPdf(
 
   // Logo 3D transparente direto sobre a faixa institucional (sem fundo branco)
   const pdfLogoSrc =
-    content.logoImage === '/src/assets/images/clinic/logo_anjo_gabriel_3d.png'
-      ? '/src/assets/images/clinic/logo_anjo_gabriel_3d_darkbg.png'
+    content.logoImage === '/src/ativos/imagens/clinica/logo_anjo_gabriel_3d.png'
+      ? '/src/ativos/imagens/clinica/logo_anjo_gabriel_3d_darkbg.png'
       : content.logoImage;
   const logoImg = await loadImageForPdf(pdfLogoSrc);
   let textStartX = margin;
