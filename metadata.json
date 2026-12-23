@@ -1,0 +1,6 @@
+{
+  "name": "ANJO GABRIEL – Instituto de Terapias",
+  "description": "Site institucional do ANJO GABRIEL – Instituto de Terapias. Asas do Cuidado: acolher, cuidar e transformar vidas.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
