@@ -1,5 +1,6 @@
 import { DEFAULT_SITE_CONTENT } from '../data/instituteConfig';
 import { BackupSnapshot, SiteContent, VisitRequest } from '../types';
+import { sanitizeStoredImagePath } from './assets';
 
 export const STORAGE_KEY = 'anjo_gabriel_visit_requests_v1';
 export const CONTENT_STORAGE_KEY = 'anjo_gabriel_site_content_v1';
@@ -28,10 +29,18 @@ export function saveVisitRequests(requests: VisitRequest[]): void {
 }
 
 function normalizeSiteContent(parsed: Partial<SiteContent>): SiteContent {
+  const cleanLogo = parsed.logoImage
+    ? sanitizeStoredImagePath(parsed.logoImage)
+    : DEFAULT_SITE_CONTENT.logoImage;
+  const cleanHistoryPhoto = parsed.historyPhoto
+    ? sanitizeStoredImagePath(parsed.historyPhoto)
+    : DEFAULT_SITE_CONTENT.historyPhoto;
+
   return {
     ...DEFAULT_SITE_CONTENT,
     ...parsed,
-    logoImage: parsed.logoImage || DEFAULT_SITE_CONTENT.logoImage,
+    logoImage: cleanLogo || DEFAULT_SITE_CONTENT.logoImage,
+    historyPhoto: cleanHistoryPhoto || DEFAULT_SITE_CONTENT.historyPhoto,
     heroHighlights:
       Array.isArray(parsed.heroHighlights) && parsed.heroHighlights.length > 0
         ? parsed.heroHighlights
@@ -46,17 +55,27 @@ function normalizeSiteContent(parsed: Partial<SiteContent>): SiteContent {
         ? parsed.openingHours
         : DEFAULT_SITE_CONTENT.openingHours,
     therapies: Array.isArray(parsed.therapies)
-      ? parsed.therapies
+      ? parsed.therapies.map((t) =>
+          t.image ? { ...t, image: sanitizeStoredImagePath(t.image) } : t
+        )
       : DEFAULT_SITE_CONTENT.therapies,
     methods: Array.isArray(parsed.methods)
       ? parsed.methods
       : DEFAULT_SITE_CONTENT.methods,
     structurePhotos: Array.isArray(parsed.structurePhotos)
-      ? parsed.structurePhotos
+      ? parsed.structurePhotos.map((p) => ({
+          ...p,
+          image: sanitizeStoredImagePath(p.image || ''),
+        }))
       : DEFAULT_SITE_CONTENT.structurePhotos,
     leadership: Array.isArray(parsed.leadership)
       ? parsed.leadership.map((member) => {
-          if (member.photo !== undefined) return member;
+          if (member.photo !== undefined) {
+            return {
+              ...member,
+              photo: member.photo ? sanitizeStoredImagePath(member.photo) : '',
+            };
+          }
           const fallback = DEFAULT_SITE_CONTENT.leadership.find(
             (m) => m.id === member.id
           );
@@ -79,11 +98,35 @@ export function loadSiteContent(): SiteContent {
   }
 }
 
-export function saveSiteContent(content: SiteContent): void {
+export function saveSiteContent(content: SiteContent): boolean {
+  const payload = JSON.stringify(content);
   try {
-    window.localStorage.setItem(CONTENT_STORAGE_KEY, JSON.stringify(content));
+    window.localStorage.setItem(CONTENT_STORAGE_KEY, payload);
+    return true;
   } catch {
-    // Ignore storage quota errors gracefully
+    // Tenta liberar espaço removendo backups antigos para preservar o conteúdo atual
+    try {
+      const existing = loadBackups();
+      for (const keep of [3, 1, 0]) {
+        if (keep === 0) {
+          window.localStorage.removeItem(BACKUP_STORAGE_KEY);
+        } else if (existing.length > keep) {
+          window.localStorage.setItem(
+            BACKUP_STORAGE_KEY,
+            JSON.stringify(existing.slice(0, keep))
+          );
+        }
+        try {
+          window.localStorage.setItem(CONTENT_STORAGE_KEY, payload);
+          return true;
+        } catch {
+          // continue freeing space
+        }
+      }
+    } catch {
+      // Ignore cleanup errors
+    }
+    return false;
   }
 }
 
@@ -243,7 +286,8 @@ export function parseBackupJsonFile(
 }
 
 /**
- * Resize uploaded image to max 1024px JPEG data URL so it saves cleanly in localStorage.
+ * Redimensiona e comprime imagens enviadas para caber com segurança no localStorage
+ * de qualquer navegador, preservando transparência em arquivos PNG/WebP.
  */
 export function readImageFileAsDataUrl(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -251,10 +295,12 @@ export function readImageFileAsDataUrl(file: File): Promise<string> {
     reader.onerror = () => reject(new Error('Falha ao ler arquivo'));
     reader.onload = () => {
       const src = String(reader.result);
+      const isTransparentType =
+        file.type === 'image/png' || file.type === 'image/webp';
       const img = new Image();
       img.onerror = () => resolve(src);
       img.onload = () => {
-        const maxDim = 1024;
+        const maxDim = isTransparentType ? 900 : 1024;
         let { width, height } = img;
         if (width > maxDim || height > maxDim) {
           const ratio = Math.min(maxDim / width, maxDim / height);
@@ -270,7 +316,23 @@ export function readImageFileAsDataUrl(file: File): Promise<string> {
           return;
         }
         ctx.drawImage(img, 0, 0, width, height);
-        resolve(canvas.toDataURL('image/jpeg', 0.82));
+        if (isTransparentType) {
+          // Tenta WebP com transparência (muito menor que PNG) e faz fallback para PNG se necessário
+          const webpUrl = canvas.toDataURL('image/webp', 0.82);
+          if (webpUrl.startsWith('data:image/webp')) {
+            resolve(webpUrl);
+          } else {
+            resolve(canvas.toDataURL('image/png'));
+          }
+          return;
+        }
+        const firstPass = canvas.toDataURL('image/jpeg', 0.78);
+        // Se ainda ficar grande (> ~240 KB em base64), reduz a qualidade para caber no limite do navegador
+        if (firstPass.length > 320_000) {
+          resolve(canvas.toDataURL('image/jpeg', 0.62));
+          return;
+        }
+        resolve(firstPass);
       };
       img.src = src;
     };

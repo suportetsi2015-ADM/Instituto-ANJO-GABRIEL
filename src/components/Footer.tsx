@@ -1,6 +1,7 @@
 import { Lock } from 'lucide-react';
 import { buildWhatsAppUrl } from '../data/instituteConfig';
 import { SiteContent } from '../types';
+import { resolveLogoForDarkBg } from '../utils/assets';
 
 interface FooterProps {
   content: SiteContent;
@@ -27,12 +28,7 @@ export function Footer({ content, onOpenPrivacy, onOpenAdmin }: FooterProps) {
           {/* Identidade institucional */}
           <div className="md:col-span-5">
             <img
-              src={
-                content.logoImage ===
-                '/src/assets/images/clinic/logo_anjo_gabriel_3d.png'
-                  ? '/src/assets/images/clinic/logo_anjo_gabriel_3d_darkbg.png'
-                  : content.logoImage
-              }
+              src={resolveLogoForDarkBg(content.logoImage)}
               alt={content.fullName}
               referrerPolicy="no-referrer"
               className="h-16 md:h-20 w-auto object-contain"

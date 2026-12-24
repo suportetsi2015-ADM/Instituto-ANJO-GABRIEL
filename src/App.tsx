@@ -44,8 +44,8 @@ function detectAdminRoute(): boolean {
   const path = window.location.pathname.replace(/\/+$/, '').toLowerCase();
   const params = new URLSearchParams(window.location.search);
   return (
-    path === '/admin.html' ||
-    path === '/admin' ||
+    path.endsWith('/admin.html') ||
+    path.endsWith('/admin') ||
     hash === '#/admin' ||
     hash === '#admin' ||
     params.get('painel') === 'admin'
@@ -99,8 +99,9 @@ export default function App({ forceAdminPage = false }: AppProps = {}) {
 
   const handleBackToSite = useCallback(() => {
     setAdminUnlockedFromGate(false);
+    const baseUrl = import.meta.env.BASE_URL || '/';
     if (forceAdminPage) {
-      window.location.href = `${window.location.origin}/`;
+      window.location.href = `${window.location.origin}${baseUrl}`;
       return;
     }
     setIsAdminRoute(false);
@@ -110,7 +111,7 @@ export default function App({ forceAdminPage = false }: AppProps = {}) {
         window.location.search.includes('painel=admin') ||
         window.location.pathname.toLowerCase().includes('admin')
       ) {
-        window.history.replaceState({}, '', '/');
+        window.history.replaceState({}, '', baseUrl);
       }
     } catch {
       // Ignore history restrictions in sandboxed iframes

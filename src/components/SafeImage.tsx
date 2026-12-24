@@ -1,5 +1,6 @@
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { resolveAssetUrl } from '../utils/assets';
 import { BrandMark } from './BrandMark';
 
 interface SafeImageProps {
@@ -19,11 +20,13 @@ export function SafeImage({
 }: SafeImageProps) {
   const [hasError, setHasError] = useState(false);
 
-  const normalizedSrc = src.startsWith('/')
-    ? `${import.meta.env.BASE_URL}${src.slice(1)}`
-    : src;
+  const normalizedSrc = resolveAssetUrl(src);
 
-  if (hasError) {
+  useEffect(() => {
+    setHasError(false);
+  }, [normalizedSrc]);
+
+  if (hasError || !normalizedSrc) {
     return (
       <div
         className={`flex flex-col items-center justify-center bg-gradient-to-br from-[#F4F7F9] via-[#E9F3FA] to-[#E5F7F6] text-[#102B70] p-6 text-center ${className}`}

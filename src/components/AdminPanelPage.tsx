@@ -35,6 +35,7 @@ import {
   VisitRequest,
 } from '../types';
 import { exportFullBackupToExcel } from '../utils/reports';
+import { resolveAssetUrl, resolveLogoForDarkBg } from '../utils/assets';
 import {
   exportBackupToJson,
   parseBackupJsonFile,
@@ -135,10 +136,12 @@ export function AdminPanelPage({
   const [manualBackupLabel, setManualBackupLabel] = useState('');
   const [linkCopied, setLinkCopied] = useState(false);
 
+  const baseUrl = import.meta.env.BASE_URL || '/';
+  const normalizedBase = baseUrl.endsWith('/') ? baseUrl : `${baseUrl}/`;
   const adminExternalUrl =
     typeof window !== 'undefined'
-      ? `${window.location.origin}/admin.html`
-      : '/admin.html';
+      ? `${window.location.origin}${normalizedBase}admin.html`
+      : `${normalizedBase}admin.html`;
 
   useEffect(() => {
     if (!feedback) return;
@@ -223,19 +226,25 @@ export function AdminPanelPage({
       onBackToSite();
       return;
     }
-    window.location.href = `${window.location.origin}/`;
+    window.location.href = `${window.location.origin}${normalizedBase}`;
   };
 
   const handleSaveAll = () => {
-    saveSiteContent(content);
+    const contentSaved = saveSiteContent(content);
     saveVisitRequests(requests);
+    if (!contentSaved) {
+      setFeedback(
+        'Atenção: limite de armazenamento do navegador atingido. Remova fotos muito grandes ou use URLs HTTPS e exporte um backup.'
+      );
+      return;
+    }
     const saved = onCreateManualBackup(
       `Salvamento manual (${new Date().toLocaleString('pt-BR')})`
     );
     setFeedback(
       saved
         ? 'Todas as alterações foram salvas e registradas no backup com sucesso.'
-        : 'Todas as alterações foram salvas neste navegador.'
+        : 'Todas as alterações foram salvas neste navegador (sem espaço para novo snapshot de backup).'
     );
   };
 
@@ -255,7 +264,7 @@ export function AdminPanelPage({
         <div className="w-full max-w-md overflow-hidden rounded-2xl bg-white shadow-2xl">
           <div className="bg-[#F4F7F9] border-b border-[#102B70]/10 px-7 py-6 text-center">
             <img
-              src={content.logoImage}
+              src={resolveAssetUrl(content.logoImage)}
               alt={content.fullName}
               className="mx-auto h-14 w-auto object-contain"
             />
@@ -349,12 +358,7 @@ export function AdminPanelPage({
         <div className="mx-auto max-w-7xl px-4 md:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <img
-              src={
-                content.logoImage ===
-                '/src/assets/images/clinic/logo_anjo_gabriel_3d.png'
-                  ? '/src/assets/images/clinic/logo_anjo_gabriel_3d_darkbg.png'
-                  : content.logoImage
-              }
+              src={resolveLogoForDarkBg(content.logoImage)}
               alt={content.fullName}
               className="hidden sm:block h-10 w-auto object-contain"
             />
@@ -686,7 +690,7 @@ export function AdminPanelPage({
 
                 <div className="rounded-xl border border-[#102B70]/12 bg-[#F4F7F9] p-4 flex flex-col sm:flex-row sm:items-center gap-4">
                   <img
-                    src={content.logoImage}
+                    src={resolveAssetUrl(content.logoImage)}
                     alt="Prévia do logo"
                     className="h-16 w-auto object-contain rounded bg-white p-2 border border-[#102B70]/10"
                   />
@@ -791,7 +795,7 @@ export function AdminPanelPage({
 
                 <div className="rounded-xl border border-[#102B70]/12 bg-[#F4F7F9] p-4 flex flex-col sm:flex-row sm:items-center gap-4">
                   <img
-                    src={content.historyPhoto}
+                    src={resolveAssetUrl(content.historyPhoto)}
                     alt="Prévia da foto da história"
                     className="h-24 w-32 object-cover rounded border border-[#102B70]/10 bg-white"
                   />
@@ -979,7 +983,7 @@ export function AdminPanelPage({
                       <div className="md:col-span-12 flex flex-col sm:flex-row sm:items-center gap-3 pt-2">
                         {therapy.image ? (
                           <img
-                            src={therapy.image}
+                            src={resolveAssetUrl(therapy.image)}
                             alt={therapy.title}
                             className="h-16 w-24 object-cover rounded border border-[#102B70]/15 bg-white"
                           />
@@ -1051,7 +1055,9 @@ export function AdminPanelPage({
                   </h2>
                   <p className="text-xs text-[#52627A]">
                     Adicione novas fotos pelo computador ou URL, edite legendas ou
-                    exclua registros.
+                    exclua registros. Fotos enviadas ficam salvas localmente neste
+                    navegador — para exibir em outros navegadores/dispositivos,
+                    use URL HTTPS pública ou restaure o Backup (JSON).
                   </p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
@@ -1114,7 +1120,7 @@ export function AdminPanelPage({
                   >
                     <div className="flex items-start gap-3">
                       <img
-                        src={photo.image}
+                        src={resolveAssetUrl(photo.image)}
                         alt={photo.title}
                         className="h-24 w-28 shrink-0 object-cover rounded-lg border border-[#102B70]/15 bg-white"
                       />
@@ -1482,7 +1488,7 @@ export function AdminPanelPage({
                         <div className="md:col-span-12 flex flex-col sm:flex-row sm:items-center gap-3 pt-2 border-t border-[#102B70]/10">
                           {member.photo ? (
                             <img
-                              src={member.photo}
+                              src={resolveAssetUrl(member.photo)}
                               alt={member.name}
                               className="h-16 w-16 rounded-lg object-cover object-top border border-[#102B70]/15 bg-white"
                             />

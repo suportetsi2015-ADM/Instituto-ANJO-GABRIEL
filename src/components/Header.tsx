@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Menu, X } from 'lucide-react';
 import { SiteContent } from '../types';
+import { resolveAssetUrl } from '../utils/assets';
 
 interface HeaderProps {
   content: SiteContent;
@@ -68,7 +69,7 @@ export function Header({ content, onScheduleClick }: HeaderProps) {
           aria-label={content.fullName}
         >
           <img
-            src={content.logoImage}
+            src={resolveAssetUrl(content.logoImage)}
             alt={content.fullName}
             referrerPolicy="no-referrer"
             className="h-11 md:h-13 w-auto object-contain"

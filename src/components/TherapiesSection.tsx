@@ -3,6 +3,7 @@ import { ArrowRight } from 'lucide-react';
 import { THERAPY_CATEGORIES } from '../data/instituteConfig';
 import { SiteContent, TherapyModality } from '../types';
 import { SafeImage } from './SafeImage';
+import { resolveAssetUrl } from '../utils/assets';
 
 interface TherapiesSectionProps {
   content: SiteContent;
@@ -88,7 +89,7 @@ export function TherapiesSection({
                 ) : (
                   <div className="flex h-full w-full flex-col items-center justify-center bg-gradient-to-br from-[#F4F7F9] via-[#E8F6F8] to-[#D4F0F2] p-8 text-center">
                     <img
-                      src={content.logoImage}
+                      src={resolveAssetUrl(content.logoImage)}
                       alt={content.fullName}
                       referrerPolicy="no-referrer"
                       className="h-24 w-auto object-contain mb-3"

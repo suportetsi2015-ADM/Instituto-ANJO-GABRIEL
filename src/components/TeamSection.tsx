@@ -1,8 +1,38 @@
-import { SiteContent } from '../types';
+import { useEffect, useState } from 'react';
+import { LeadershipMember, SiteContent } from '../types';
+import { resolveAssetUrl } from '../utils/assets';
 
 interface TeamSectionProps {
   content: SiteContent;
   onScheduleClick: () => void;
+}
+
+function MemberAvatar({ member }: { member: LeadershipMember }) {
+  const [failed, setFailed] = useState(false);
+  const src = resolveAssetUrl(member.photo);
+
+  useEffect(() => {
+    setFailed(false);
+  }, [src]);
+
+  if (src && !failed) {
+    return (
+      <img
+        src={src}
+        alt={member.name}
+        onError={() => setFailed(true)}
+        className="h-28 w-28 sm:h-32 sm:w-32 shrink-0 rounded-xl object-cover object-top border-2 border-[#D6B65D]/65 shadow-sm"
+      />
+    );
+  }
+
+  return (
+    <div className="flex h-28 w-28 sm:h-32 sm:w-32 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#102B70] to-[#1686CF] text-white border-2 border-[#D6B65D]/70">
+      <span className="font-display text-2xl font-semibold tracking-wider">
+        {member.monogram}
+      </span>
+    </div>
+  );
 }
 
 export function TeamSection({ content, onScheduleClick }: TeamSectionProps) {
@@ -42,19 +72,7 @@ export function TeamSection({ content, onScheduleClick }: TeamSectionProps) {
               key={member.id}
               className="flex flex-col sm:flex-row items-start gap-6 rounded-xl bg-white border border-[#102B70]/10 p-7"
             >
-              {member.photo ? (
-                <img
-                  src={member.photo}
-                  alt={member.name}
-                  className="h-28 w-28 sm:h-32 sm:w-32 shrink-0 rounded-xl object-cover object-top border-2 border-[#D6B65D]/65 shadow-sm"
-                />
-              ) : (
-                <div className="flex h-28 w-28 sm:h-32 sm:w-32 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#102B70] to-[#1686CF] text-white border-2 border-[#D6B65D]/70">
-                  <span className="font-display text-2xl font-semibold tracking-wider">
-                    {member.monogram}
-                  </span>
-                </div>
-              )}
+              <MemberAvatar member={member} />
 
               <div className="flex-1">
                 <p className="text-xs font-semibold text-[#1686CF]">

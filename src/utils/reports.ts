@@ -2,6 +2,7 @@ import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import * as XLSX from 'xlsx';
 import { SiteContent, VisitRequest, VisitStatus } from '../types';
+import { resolveLogoForDarkBg } from './assets';
 import { formatDisplayDate, getTodayIso } from './storage';
 
 const STATUS_LIST: VisitStatus[] = [
@@ -34,7 +35,9 @@ function loadImageForPdf(
 ): Promise<{ dataUrl: string; width: number; height: number } | null> {
   return new Promise((resolve) => {
     const img = new Image();
-    img.crossOrigin = 'anonymous';
+    if (/^(?:https?:|\/\/)/i.test(src)) {
+      img.crossOrigin = 'anonymous';
+    }
     img.onload = () => {
       try {
         const canvas = document.createElement('canvas');
@@ -157,10 +160,7 @@ export async function exportRequestsToPdf(
   doc.rect(0, 28, pageWidth, 1.5, 'F');
 
   // Logo 3D transparente direto sobre a faixa institucional (sem fundo branco)
-  const pdfLogoSrc =
-    content.logoImage === '/src/assets/images/clinic/logo_anjo_gabriel_3d.png'
-      ? '/src/assets/images/clinic/logo_anjo_gabriel_3d_darkbg.png'
-      : content.logoImage;
+  const pdfLogoSrc = resolveLogoForDarkBg(content.logoImage);
   const logoImg = await loadImageForPdf(pdfLogoSrc);
   let textStartX = margin;
   if (logoImg) {

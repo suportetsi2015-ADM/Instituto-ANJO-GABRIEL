@@ -6,6 +6,7 @@ import {
   disposeAnjoGabriel,
   updateAnjoGabriel,
 } from './three/buildAnjoGabriel';
+import { resolveAssetUrl } from '../utils/assets';
 
 interface AngelHeroCanvasProps {
   animateWings: boolean;
@@ -295,7 +296,7 @@ export function AngelHeroCanvas({
   if (webglUnavailable) {
     return (
       <img
-        src={fallbackImage}
+        src={resolveAssetUrl(fallbackImage)}
         alt={fallbackAlt}
         referrerPolicy="no-referrer"
         className="absolute inset-0 h-full w-full object-cover object-center"
