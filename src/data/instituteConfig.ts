@@ -344,6 +344,7 @@ export const STRUCTURE_PHOTOS: StructurePhoto[] = [
   },
 ];
 
+
 export const LEADERSHIP_MEMBERS: LeadershipMember[] = [
   {
     id: 'ariana-gomes',
@@ -352,84 +353,12 @@ export const LEADERSHIP_MEMBERS: LeadershipMember[] = [
     role: 'Fundadora e Sócia Administrativa',
     credentials: 'Fonoaudióloga · CRFa. 9-1912',
     bio: 'Mãe atípica de Diogo Gabriel, transformou sua vivência em propósito de vida e fundou o Anjo Gabriel – Instituto de Terapias em 27 de fevereiro de 2026 para acolher famílias com ciência, ética e dedicação.',
-    photo: '/src/ativos/imagens/clinica/Foto_Dra._Ariana_92755298.jpg',
   },
   {
     id: 'davi-marques',
     monogram: 'DM',
     name: 'Davi Marques Pacheco',
     role: 'Sócio',
-    photo: '/src/ativos/imagens/clinica/NOME_DA_FOTO_DO_DAVI.jpg',
     bio: 'Integra a liderança institucional do Anjo Gabriel – Instituto de Terapias, apoiando a gestão administrativa, estruturação e expansão de parcerias e credenciamentos.',
   },
 ];
-
-export const DEFAULT_SITE_CONTENT: SiteContent = {
-  brandName: INSTITUTE_CONFIG.brandName,
-  fullName: INSTITUTE_CONFIG.fullName,
-  cnpj: INSTITUTE_CONFIG.cnpj,
-  foundedAt: INSTITUTE_CONFIG.foundedAt,
-  concept: INSTITUTE_CONFIG.concept,
-  slogan: INSTITUTE_CONFIG.slogan,
-  closingPhrase: INSTITUTE_CONFIG.closingPhrase,
-  logoImage: INSTITUTE_CONFIG.logoImage,
-  headerCtaLabel: 'Agendar visita',
-  privacyLabel: 'Política de Privacidade (LGPD)',
-  copyrightText: `© ${new Date().getFullYear()} ${INSTITUTE_CONFIG.fullName}. Todos os direitos reservados.`,
-
-  animateWings: true,
-  heroTitle: 'Seja bem-vindo ao Anjo Gabriel.',
-  heroSubtitle:
-    'Um espaço de cuidado, acolhimento e desenvolvimento, onde cada pessoa é recebida com atenção, respeito e dedicação.',
-  heroPrimaryCta: 'Agende uma visita',
-  heroSecondaryCta: 'Conheça nossa história',
-  heroHighlights: [
-    {
-      title: 'Cidade Nova · Manaus',
-      subtitle: 'Rua Iritama, nº 9 · Estacionamento amplo',
-    },
-    {
-      title: '7 Especialidades',
-      subtitle: 'Atendimento multiprofissional integrado',
-    },
-    {
-      title: 'Base Científica',
-      subtitle: 'PROMPT, PODD, CAA, TheraSuit, Bobath e ABA',
-    },
-    {
-      title: '(92) 99289-8399',
-      subtitle: 'Atendimento humanizado e acolhimento',
-    },
-  ],
-
-  historyHeading: 'Uma história de amor, dedicação e superação.',
-  historyParagraphs: [
-    'O Anjo Gabriel – Instituto de Terapias foi fundado em 27 de fevereiro de 2026, com a missão de oferecer um atendimento humanizado, ético e baseado em evidências científicas, promovendo o desenvolvimento, a autonomia e a qualidade de vida de crianças, adolescentes e suas famílias.',
-    'Sua fundadora, Dra. Ariana Gomes da Costa, foi mãe atípica de Diogo Gabriel, uma criança diagnosticada com Encefalopatia Crônica Não Progressiva (Paralisia Cerebral), que viveu por seis anos. Durante esse período, vivenciou de perto os desafios enfrentados pelas famílias que necessitam de acompanhamento terapêutico contínuo.',
-    'Após a partida de Gabriel, a dor foi transformada em propósito. Cinco anos após sua graduação, concretizou o sonho de fundar o Anjo Gabriel – Instituto de Terapias: um espaço especializado, multidisciplinar e centrado nas necessidades de cada paciente.',
-  ],
-  historyQuote:
-    'Mais do que uma clínica, o Anjo Gabriel representa a continuidade de um legado de amor.',
-  historyPhoto: '/src/ativos/imagens/clinica/fig04_recepcao_balcao.jpg',
-  historyPhotoCaption:
-    'Fig. 4 — Recepção e painel institucional “Conheça a nossa História”.',
-
-  whatsappNumber: INSTITUTE_CONFIG.whatsappNumber,
-  whatsappDisplay: INSTITUTE_CONFIG.whatsappDisplay,
-  phoneDisplay: INSTITUTE_CONFIG.phoneDisplay,
-  email: INSTITUTE_CONFIG.email,
-  addressLine: INSTITUTE_CONFIG.addressLine,
-  addressCityState: INSTITUTE_CONFIG.addressCityState,
-  footerAddress: INSTITUTE_CONFIG.footerAddress,
-  openingHours: [...INSTITUTE_CONFIG.openingHours],
-  googleMapsUrl: INSTITUTE_CONFIG.googleMapsUrl,
-  mapEmbedUrl: INSTITUTE_CONFIG.mapEmbedUrl,
-  instagramHandle: INSTITUTE_CONFIG.instagramHandle,
-  instagramUrl: INSTITUTE_CONFIG.instagramUrl,
-  defaultWhatsAppMessage: INSTITUTE_CONFIG.defaultWhatsAppMessage,
-
-  therapies: THERAPY_MODALITIES,
-  methods: CLINICAL_METHODS,
-  structurePhotos: STRUCTURE_PHOTOS,
-  leadership: LEADERSHIP_MEMBERS,
-};
