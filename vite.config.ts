@@ -6,38 +6,27 @@ import {defineConfig} from 'vite';
 
 export default defineConfig(() => {
   return {
-    base: '/Instituto-ANJO-GABRIEL/',
+    base: process.env.GITHUB_ACTIONS ? '/Instituto-ANJO-GABRIEL/' : '/',
 
-    plugins: [      react(),
+    plugins: [
+      react(),
       tailwindcss(),
       // Copies src/assets into dist/ so root-relative URLs like
       // "/src/assets/images/..." (e.g. generate_image output) still resolve
       // in production builds. Do not remove.
       {
         name: 'copy-unbundled-src-assets',
-        apply: 'build',
+        apply: 'build' as const,
         closeBundle(error?: Error): void {
           if (error) {
             return;
           }
-          
-const distDir = path.resolve(__dirname, 'dist');
-
-const srcAssets = path.resolve(__dirname, 'src/assets');
-const distAssets = path.resolve(distDir, 'src/assets');
-
-const srcAtivos = path.resolve(__dirname, 'src/ativos');
-const distAtivos = path.resolve(distDir, 'src/ativos');
-
-if (fs.existsSync(distDir)) {
-  if (fs.existsSync(srcAssets)) {
-    fs.cpSync(srcAssets, distAssets, {recursive: true, force: true});
-  }
-
-  if (fs.existsSync(srcAtivos)) {
-    fs.cpSync(srcAtivos, distAtivos, {recursive: true, force: true});
-  }
-}
+          const distDir = path.resolve(__dirname, 'dist');
+          const srcAssets = path.resolve(__dirname, 'src/assets');
+          const distAssets = path.resolve(distDir, 'src/assets');
+          if (fs.existsSync(distDir) && fs.existsSync(srcAssets)) {
+            fs.cpSync(srcAssets, distAssets, {recursive: true, force: true});
+          }
         },
       },
     ],

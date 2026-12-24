@@ -351,8 +351,8 @@ export function AdminPanelPage({
             <img
               src={
                 content.logoImage ===
-                '/src/ativos/imagens/clinica/logo_anjo_gabriel_3d.png'
-                  ? '/src/ativos/imagens/clinica/logo_anjo_gabriel_3d_darkbg.png'
+                '/src/assets/images/clinic/logo_anjo_gabriel_3d.png'
+                  ? '/src/assets/images/clinic/logo_anjo_gabriel_3d_darkbg.png'
                   : content.logoImage
               }
               alt={content.fullName}

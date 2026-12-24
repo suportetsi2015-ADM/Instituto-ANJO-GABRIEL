@@ -19,7 +19,7 @@ export const INSTITUTE_CONFIG = {
   concept: 'Asas do Cuidado',
   slogan: 'Acolher, cuidar e transformar vidas.',
   closingPhrase: 'Cuidar de pessoas é transformar histórias.',
-  logoImage: '/src/ativos/imagens/clinica/logo_anjo_gabriel_3d.png',
+  logoImage: '/src/assets/images/clinic/logo_anjo_gabriel_3d.png',
   whatsappNumber: '5592992898399',
   whatsappDisplay: '(92) 99289-8399',
   phoneDisplay: '(92) 99289-8399',
@@ -54,7 +54,7 @@ export function buildWhatsAppUrl(
 }
 
 export const HERO_MEDIA = {
-  image: '/src/ativos/imagens/clinica/fig02_entrada_recepcao.jpg',
+  image: '/src/assets/images/clinic/fig02_entrada_recepcao.jpg',
   alt: 'Entrada principal e recepção do Anjo Gabriel – Instituto de Terapias, em Manaus – AM.',
 };
 
@@ -86,7 +86,7 @@ export const THERAPY_MODALITIES: TherapyModality[] = [
     details:
       'Atendimento direcionado a atrasos no desenvolvimento da linguagem, TEA, Apraxia de Fala na Infância, Transtorno Motor de Fala, disfagia e outras condições neurológicas, utilizando PROMPT, PODD e CAA.',
     focusAreas: ['PROMPT', 'PODD', 'CAA', 'Linguagem e fala'],
-    image: '/src/ativos/imagens/clinica/fig06_consultorio_fono_psico_1.jpg',
+    image: '/src/assets/images/clinic/fig06_consultorio_fono_psico_1.jpg',
   },
   {
     id: 'fisioterapia',
@@ -98,7 +98,7 @@ export const THERAPY_MODALITIES: TherapyModality[] = [
     details:
       'Contempla crianças com alterações neurológicas, ortopédicas e do desenvolvimento neuropsicomotor, com as abordagens Bobath e TheraSuit em consultório equipado com gaiola de habilidades.',
     focusAreas: ['TheraSuit', 'Bobath', 'Gaiola de habilidades', 'Marcha e equilíbrio'],
-    image: '/src/ativos/imagens/clinica/fig05_consultorio_to_fisio.jpg',
+    image: '/src/assets/images/clinic/fig05_consultorio_to_fisio.jpg',
   },
   {
     id: 'psicologia',
@@ -110,7 +110,7 @@ export const THERAPY_MODALITIES: TherapyModality[] = [
     details:
       'Desenvolve habilidades socioemocionais, regulação emocional e comportamentos adaptativos, incluindo orientações parentais e intervenções comportamentais individualizadas.',
     focusAreas: ['Regulação emocional', 'Orientação parental', 'Habilidades sociais'],
-    image: '/src/ativos/imagens/clinica/fig07_consultorio_fono_psico_2.jpg',
+    image: '/src/assets/images/clinic/fig07_consultorio_fono_psico_2.jpg',
   },
   {
     id: 'terapia-ocupacional',
@@ -122,7 +122,7 @@ export const THERAPY_MODALITIES: TherapyModality[] = [
     details:
       'Utiliza recursos específicos, incluindo Integração Sensorial de Ayres®, apoiando alimentação, higiene, vestuário, brincadeiras, participação escolar e interação social.',
     focusAreas: ['Integração Sensorial de Ayres®', 'AVDs', 'Autonomia diária'],
-    image: '/src/ativos/imagens/clinica/fig09_sala_espera.jpg',
+    image: '/src/assets/images/clinic/fig09_sala_espera.jpg',
   },
   {
     id: 'psicopedagogia',
@@ -134,7 +134,7 @@ export const THERAPY_MODALITIES: TherapyModality[] = [
     details:
       'Atendimento individualizado com estratégias pedagógicas para fortalecimento cognitivo, acadêmico e inclusão educacional, sempre em parceria com a família e a escola.',
     focusAreas: ['Funções executivas', 'Leitura e escrita', 'Inclusão escolar'],
-    image: '/src/ativos/imagens/clinica/fig08_consultorio_neuropsico.jpg',
+    image: '/src/assets/images/clinic/fig08_consultorio_neuropsico.jpg',
   },
   {
     id: 'nutricao-tea',
@@ -157,7 +157,7 @@ export const THERAPY_MODALITIES: TherapyModality[] = [
     details:
       'Indicada para crianças com atrasos no desenvolvimento neuropsicomotor, TEA, TDAH, dificuldades de aprendizagem, síndromes genéticas e paralisia cerebral.',
     focusAreas: ['Consciência corporal', 'TEA e TDAH', 'Paralisia cerebral'],
-    image: '/src/ativos/imagens/clinica/fig01_fachada.jpg',
+    image: '/src/assets/images/clinic/fig01_fachada.jpg',
   },
 ];
 
@@ -241,7 +241,7 @@ export const STRUCTURE_PHOTOS: StructurePhoto[] = [
     category: 'Fachada',
     description:
       'Identificação visual institucional apresentando as especialidades e facilitando o reconhecimento e o acesso das famílias ao instituto.',
-    image: '/src/ativos/imagens/clinica/fig01_fachada.jpg',
+    image: '/src/assets/images/clinic/fig01_fachada.jpg',
   },
   {
     id: 'fig02',
@@ -250,7 +250,7 @@ export const STRUCTURE_PHOTOS: StructurePhoto[] = [
     category: 'Recepção',
     description:
       'Fachada envidraçada com logomarca oficial em destaque, acesso organizado e ambiente interno climatizado desde a chegada.',
-    image: '/src/ativos/imagens/clinica/fig02_entrada_recepcao.jpg',
+    image: '/src/assets/images/clinic/fig02_entrada_recepcao.jpg',
   },
   {
     id: 'fig03',
@@ -259,7 +259,7 @@ export const STRUCTURE_PHOTOS: StructurePhoto[] = [
     category: 'Recepção',
     description:
       'Ambiente climatizado, iluminado e funcional com poltronas confortáveis, suporte de água e apoio aos pacientes e acompanhantes.',
-    image: '/src/ativos/imagens/clinica/fig03_recepcao_espera_1.jpg',
+    image: '/src/assets/images/clinic/fig03_recepcao_espera_1.jpg',
   },
   {
     id: 'fig04',
@@ -268,7 +268,7 @@ export const STRUCTURE_PHOTOS: StructurePhoto[] = [
     category: 'Recepção',
     description:
       'Balcão destinado ao atendimento administrativo, televisão para acolhimento durante a espera e painel com a história do Anjo Gabriel.',
-    image: '/src/ativos/imagens/clinica/fig04_recepcao_balcao.jpg',
+    image: '/src/assets/images/clinic/fig04_recepcao_balcao.jpg',
   },
   {
     id: 'fig05',
@@ -277,7 +277,7 @@ export const STRUCTURE_PHOTOS: StructurePhoto[] = [
     category: 'Consultórios',
     description:
       'Consultório terapêutico climatizado e equipado com gaiola de habilidades, recursos motores, sensoriais, lúdicos e mobiliário infantil.',
-    image: '/src/ativos/imagens/clinica/fig05_consultorio_to_fisio.jpg',
+    image: '/src/assets/images/clinic/fig05_consultorio_to_fisio.jpg',
   },
   {
     id: 'fig06',
@@ -286,7 +286,7 @@ export const STRUCTURE_PHOTOS: StructurePhoto[] = [
     category: 'Consultórios',
     description:
       'Sala multidisciplinar de Fonoaudiologia e Psicologia com tapete infantil, estante de recursos terapêuticos e ambiente acolhedor.',
-    image: '/src/ativos/imagens/clinica/fig06_consultorio_fono_psico_1.jpg',
+    image: '/src/assets/images/clinic/fig06_consultorio_fono_psico_1.jpg',
   },
   {
     id: 'fig07',
@@ -295,7 +295,7 @@ export const STRUCTURE_PHOTOS: StructurePhoto[] = [
     category: 'Consultórios',
     description:
       'Ambiente climatizado com mesa de atendimento, armário de materiais e organização pensada para o conforto durante as sessões.',
-    image: '/src/ativos/imagens/clinica/fig07_consultorio_fono_psico_2.jpg',
+    image: '/src/assets/images/clinic/fig07_consultorio_fono_psico_2.jpg',
   },
   {
     id: 'fig08',
@@ -304,7 +304,7 @@ export const STRUCTURE_PHOTOS: StructurePhoto[] = [
     category: 'Consultórios',
     description:
       'Espaço estruturado para avaliações e intervenções clínicas com mesa e cadeiras infantis, tapete numérico em EVA e armário seguro para prontuários.',
-    image: '/src/ativos/imagens/clinica/fig08_consultorio_neuropsico.jpg',
+    image: '/src/assets/images/clinic/fig08_consultorio_neuropsico.jpg',
   },
   {
     id: 'fig09',
@@ -313,7 +313,7 @@ export const STRUCTURE_PHOTOS: StructurePhoto[] = [
     category: 'Recepção',
     description:
       'Espaço lúdico com mesa e cadeiras infantis, brinquedos de faz de conta, régua de crescimento e ambiente pensado para reduzir a ansiedade antes do atendimento.',
-    image: '/src/ativos/imagens/clinica/fig09_sala_espera.jpg',
+    image: '/src/assets/images/clinic/fig09_sala_espera.jpg',
   },
   {
     id: 'fig10',
@@ -322,7 +322,7 @@ export const STRUCTURE_PHOTOS: StructurePhoto[] = [
     category: 'Apoio e Acesso',
     description:
       'Ambiente higienizado, revestido em cerâmica, com lavatório com gabinete, box em vidro e ventilação natural superior.',
-    image: '/src/ativos/imagens/clinica/fig10_banheiro.jpg',
+    image: '/src/assets/images/clinic/fig10_banheiro.jpg',
   },
   {
     id: 'fig11',
@@ -331,7 +331,7 @@ export const STRUCTURE_PHOTOS: StructurePhoto[] = [
     category: 'Apoio e Acesso',
     description:
       'Área de estacionamento com fácil acesso para pacientes, acompanhantes e colaboradores, garantindo praticidade na chegada e saída.',
-    image: '/src/ativos/imagens/clinica/fig11_estacionamento_1.jpg',
+    image: '/src/assets/images/clinic/fig11_estacionamento_1.jpg',
   },
   {
     id: 'fig12',
@@ -340,7 +340,7 @@ export const STRUCTURE_PHOTOS: StructurePhoto[] = [
     category: 'Apoio e Acesso',
     description:
       'Acesso facilitado para veículos de diferentes portes, oferecendo mais comodidade e segurança às famílias.',
-    image: '/src/ativos/imagens/clinica/fig12_estacionamento_2.jpg',
+    image: '/src/assets/images/clinic/fig12_estacionamento_2.jpg',
   },
 ];
 
@@ -353,6 +353,7 @@ export const LEADERSHIP_MEMBERS: LeadershipMember[] = [
     role: 'Fundadora e Sócia Administrativa',
     credentials: 'Fonoaudióloga · CRFa. 9-1912',
     bio: 'Mãe atípica de Diogo Gabriel, transformou sua vivência em propósito de vida e fundou o Anjo Gabriel – Instituto de Terapias em 27 de fevereiro de 2026 para acolher famílias com ciência, ética e dedicação.',
+    photo: '/assets/aistudio/Foto_Dra._Ariana_92755298.jpg',
   },
   {
     id: 'davi-marques',
@@ -362,3 +363,61 @@ export const LEADERSHIP_MEMBERS: LeadershipMember[] = [
     bio: 'Integra a liderança institucional do Anjo Gabriel – Instituto de Terapias, apoiando a gestão administrativa, estruturação e expansão de parcerias e credenciamentos.',
   },
 ];
+
+export const DEFAULT_SITE_CONTENT: SiteContent = {
+  brandName: INSTITUTE_CONFIG.brandName,
+  fullName: INSTITUTE_CONFIG.fullName,
+  cnpj: INSTITUTE_CONFIG.cnpj,
+  foundedAt: INSTITUTE_CONFIG.foundedAt,
+  concept: INSTITUTE_CONFIG.concept,
+  slogan: INSTITUTE_CONFIG.slogan,
+  closingPhrase: INSTITUTE_CONFIG.closingPhrase,
+  logoImage: INSTITUTE_CONFIG.logoImage,
+  headerCtaLabel: 'Agendar visita',
+  privacyLabel: 'Política de Privacidade (LGPD)',
+  copyrightText: `© ${new Date().getFullYear()} ${INSTITUTE_CONFIG.fullName}. Todos os direitos reservados.`,
+
+  animateWings: true,
+  heroTitle: 'Seja bem-vindo ao Anjo Gabriel.',
+  heroSubtitle:
+    'Um espaço de cuidado, acolhimento e desenvolvimento, onde cada pessoa é recebida com atenção, respeito e dedicação.',
+  heroPrimaryCta: 'Agende uma visita',
+  heroSecondaryCta: 'Conheça nossa história',
+  heroHighlights: [
+    { title: 'Cidade Nova · Manaus', subtitle: 'Estrutura completa' },
+    { title: '7 Especialidades', subtitle: 'Atuação interdisciplinar' },
+    { title: 'Base Científica', subtitle: 'PROMPT, ABA, TheraSuit' },
+    { title: INSTITUTE_CONFIG.phoneDisplay, subtitle: 'Atendimento direto' },
+  ],
+
+  historyHeading: 'Uma história de amor, dedicação e superação.',
+  historyParagraphs: [
+    'O Anjo Gabriel – Instituto de Terapias foi fundado em 27 de fevereiro de 2026, com a missão de oferecer um atendimento humanizado, ético e baseado em evidências científicas, promovendo o desenvolvimento, a autonomia e a qualidade de vida de crianças, adolescentes e suas famílias.',
+    'Sua fundadora, Dra. Ariana Gomes da Costa, foi mãe atípica de Diogo Gabriel, uma criança diagnosticada com Encefalopatia Crônica Não Progressiva (Paralisia Cerebral), que viveu por seis anos. Durante esse período, vivenciou de perto os desafios enfrentados pelas famílias que necessitam de acompanhamento terapêutico contínuo.',
+    'Após a partida de Gabriel, a dor foi transformada em propósito. Cinco anos após sua graduação, concretizou o sonho de fundar o Anjo Gabriel – Instituto de Terapias: um espaço especializado, multidisciplinar e centrado nas necessidades de cada paciente.',
+  ],
+  historyQuote:
+    'Mais do que uma clínica, o Anjo Gabriel representa a continuidade de um legado de amor.',
+  historyPhoto: '/src/assets/images/clinic/fig04_recepcao_balcao.jpg',
+  historyPhotoCaption:
+    'Fig. 4 — Recepção e painel institucional “Conheça a nossa História”.',
+
+  whatsappNumber: INSTITUTE_CONFIG.whatsappNumber,
+  whatsappDisplay: INSTITUTE_CONFIG.whatsappDisplay,
+  phoneDisplay: INSTITUTE_CONFIG.phoneDisplay,
+  email: INSTITUTE_CONFIG.email,
+  addressLine: INSTITUTE_CONFIG.addressLine,
+  addressCityState: INSTITUTE_CONFIG.addressCityState,
+  footerAddress: INSTITUTE_CONFIG.footerAddress,
+  openingHours: [...INSTITUTE_CONFIG.openingHours],
+  googleMapsUrl: INSTITUTE_CONFIG.googleMapsUrl,
+  mapEmbedUrl: INSTITUTE_CONFIG.mapEmbedUrl,
+  instagramHandle: INSTITUTE_CONFIG.instagramHandle,
+  instagramUrl: INSTITUTE_CONFIG.instagramUrl,
+  defaultWhatsAppMessage: INSTITUTE_CONFIG.defaultWhatsAppMessage,
+
+  therapies: THERAPY_MODALITIES,
+  methods: CLINICAL_METHODS,
+  structurePhotos: STRUCTURE_PHOTOS,
+  leadership: LEADERSHIP_MEMBERS,
+};
