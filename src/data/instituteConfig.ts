@@ -352,13 +352,14 @@ export const LEADERSHIP_MEMBERS: LeadershipMember[] = [
     role: 'Fundadora e Sócia Administrativa',
     credentials: 'Fonoaudióloga · CRFa. 9-1912',
     bio: 'Mãe atípica de Diogo Gabriel, transformou sua vivência em propósito de vida e fundou o Anjo Gabriel – Instituto de Terapias em 27 de fevereiro de 2026 para acolher famílias com ciência, ética e dedicação.',
-    photo: '/assets/aistudio/Foto_Dra._Ariana_92755298.jpg',
+    photo: '/src/ativos/imagens/clinica/Foto_Dra._Ariana_92755298.jpg',
   },
   {
     id: 'davi-marques',
     monogram: 'DM',
     name: 'Davi Marques Pacheco',
     role: 'Sócio',
+    photo: '/src/ativos/imagens/clinica/NOME_DA_FOTO_DO_DAVI.jpg',
     bio: 'Integra a liderança institucional do Anjo Gabriel – Instituto de Terapias, apoiando a gestão administrativa, estruturação e expansão de parcerias e credenciamentos.',
   },
 ];
