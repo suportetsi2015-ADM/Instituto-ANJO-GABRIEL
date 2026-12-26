@@ -3,6 +3,7 @@ import { ChevronLeft, ChevronRight, Maximize2, X } from 'lucide-react';
 import { STRUCTURE_CATEGORIES } from '../data/instituteConfig';
 import { SiteContent } from '../types';
 import { SafeImage } from './SafeImage';
+import { getTextFormatClasses } from '../utils/textFormat';
 
 interface StructureSectionProps {
   content: SiteContent;
@@ -57,13 +58,19 @@ export function StructureSection({ content }: StructureSectionProps) {
       <div className="mx-auto max-w-7xl px-5 md:px-8">
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-10">
           <div className="max-w-2xl">
-            <p className="text-xs font-semibold tracking-[0.14em] text-[#1686CF] mb-3 tabular-nums">
+            <p
+              className={`text-xs font-semibold tracking-[0.14em] text-[#1686CF] mb-3 tabular-nums ${getTextFormatClasses(content.textFormats, 'structure.eyebrow')}`}
+            >
               Nossa estrutura · {content.structurePhotos.length} registros fotográficos
             </p>
-            <h2 className="font-display text-3xl md:text-4xl font-semibold tracking-tight text-[#102B70]">
+            <h2
+              className={`font-display text-3xl md:text-4xl font-semibold tracking-tight text-[#102B70] ${getTextFormatClasses(content.textFormats, 'structure.heading')}`}
+            >
               Um ambiente seguro, climatizado e preparado para acolher você.
             </h2>
-            <p className="mt-4 text-base text-[#52627A] leading-relaxed">
+            <p
+              className={`mt-4 text-base text-[#52627A] leading-relaxed ${getTextFormatClasses(content.textFormats, 'structure.subtitle')}`}
+            >
               Conheça os ambientes reais da nossa clínica em Manaus — fachada,
               recepção, consultórios terapêuticos, sala de espera infantil,
               banheiro e estacionamento amplo. Clique em qualquer foto para
@@ -141,7 +148,9 @@ export function StructureSection({ content }: StructureSectionProps) {
                     <span className="text-xs font-semibold text-[#D6B65D] tabular-nums">
                       {photo.captionIndex}
                     </span>
-                    <h3 className="font-display text-base font-semibold text-[#102B70]">
+                    <h3
+                      className={`font-display text-base font-semibold text-[#102B70] ${getTextFormatClasses(content.textFormats, `photo.${photo.id}.title`)}`}
+                    >
                       {photo.title}
                     </h3>
                     <span className="text-xs text-[#52627A]" aria-hidden="true">
@@ -151,7 +160,9 @@ export function StructureSection({ content }: StructureSectionProps) {
                       {photo.category}
                     </span>
                   </div>
-                  <p className="mt-1 text-sm text-[#52627A] leading-relaxed">
+                  <p
+                    className={`mt-1 text-sm text-[#52627A] leading-relaxed ${getTextFormatClasses(content.textFormats, `photo.${photo.id}.description`)}`}
+                  >
                     {photo.description}
                   </p>
                 </figcaption>

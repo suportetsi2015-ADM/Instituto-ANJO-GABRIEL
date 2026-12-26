@@ -79,6 +79,15 @@ export interface LeadershipMember {
   photo?: string;
 }
 
+export type TextAlignOption = 'left' | 'center' | 'right' | 'justify';
+
+export interface TextFormat {
+  align?: TextAlignOption;
+  bold?: boolean;
+}
+
+export type TextFormatsMap = Record<string, TextFormat>;
+
 export interface SiteContent {
   // Cabeçalho e Identidade
   brandName: string;
@@ -128,6 +137,9 @@ export interface SiteContent {
   methods: ClinicalMethod[];
   structurePhotos: StructurePhoto[];
   leadership: LeadershipMember[];
+
+  // Formatação opcional por texto (apenas alinhamento e negrito)
+  textFormats?: TextFormatsMap;
 }
 
 export interface BackupSnapshot {

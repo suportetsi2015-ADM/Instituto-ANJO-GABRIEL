@@ -1,0 +1,148 @@
+{
+  "entities": {
+    "VisitRequest": {
+      "title": "VisitRequest",
+      "description": "Solicitação de agendamento de visita enviada pelo formulário público da One Page ou registrada manualmente pela equipe.",
+      "type": "object",
+      "properties": {
+        "protocol": {
+          "type": "string",
+          "description": "Protocolo único no formato AG-AAAA-NNNN.",
+          "pattern": "^AG-[0-9]{4}-[0-9]{4}$",
+          "maxLength": 20
+        },
+        "fullName": {
+          "type": "string",
+          "description": "Nome completo do visitante.",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "phone": {
+          "type": "string",
+          "description": "Telefone ou WhatsApp de contato com DDD.",
+          "minLength": 8,
+          "maxLength": 30
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "E-mail de contato do visitante.",
+          "maxLength": 120,
+          "pattern": "^[^\\s@]+@[^\\s@]+\\.[^\\s@]{2,}$"
+        },
+        "visitType": {
+          "type": "string",
+          "description": "Motivo ou modalidade da visita.",
+          "enum": [
+            "Conhecer o instituto",
+            "Conhecer os serviços terapêuticos",
+            "Conversar sobre atendimento",
+            "Visita institucional",
+            "Credenciamento / Operadoras",
+            "Parcerias"
+          ]
+        },
+        "visitorsCount": {
+          "type": "integer",
+          "description": "Quantidade de visitantes (1 a 10 no formulário público, até 20 no registro manual)."
+        },
+        "preferredDate": {
+          "type": "string",
+          "description": "Data desejada para a visita no formato AAAA-MM-DD.",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+          "maxLength": 10
+        },
+        "preferredTime": {
+          "type": "string",
+          "description": "Período preferencial da visita.",
+          "enum": [
+            "Manhã (08h00 às 12h00)",
+            "Tarde (13h00 às 17h00)",
+            "Final da tarde (17h00 às 19h00)"
+          ]
+        },
+        "message": {
+          "type": "string",
+          "description": "Mensagem opcional do visitante (sem dados clínicos sensíveis).",
+          "maxLength": 600
+        },
+        "lgpdAccepted": {
+          "type": "boolean",
+          "description": "Aceite explícito da Política de Privacidade (LGPD)."
+        },
+        "status": {
+          "type": "string",
+          "description": "Status atual da solicitação de visita.",
+          "enum": [
+            "Recebido",
+            "Em análise",
+            "Confirmado",
+            "Reagendado",
+            "Cancelado"
+          ]
+        },
+        "adminNotes": {
+          "type": "string",
+          "description": "Observações internas da equipe de acolhimento.",
+          "maxLength": 1000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Data/hora do servidor no momento da criação (serverTimestamp)."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Data/hora do servidor na última atualização (serverTimestamp)."
+        }
+      },
+      "required": [
+        "protocol",
+        "fullName",
+        "phone",
+        "email",
+        "visitType",
+        "visitorsCount",
+        "preferredDate",
+        "preferredTime",
+        "message",
+        "lgpdAccepted",
+        "status",
+        "adminNotes",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Registro de membro autorizado da equipe para gerenciar agendamentos.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "E-mail verificado do membro autorizado.",
+          "maxLength": 120,
+          "pattern": "^[^\\s@]+@[^\\s@]+\\.[^\\s@]{2,}$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Data/hora do servidor no momento da autorização (serverTimestamp)."
+        }
+      },
+      "required": ["email", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/visitRequests/{requestId}": {
+      "schema": { "$ref": "#/entities/VisitRequest" },
+      "description": "Agendamentos de visita enviados por visitantes (criação pública validada) e gerenciados exclusivamente por administradores verificados."
+    },
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Lista de UIDs autorizados da equipe, gerenciada apenas pelo administrador principal verificado."
+    }
+  }
+}

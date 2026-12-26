@@ -1,4 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  User,
+  onAuthStateChanged,
+  signInWithPopup,
+  signOut,
+} from 'firebase/auth';
 import { AboutSection } from './components/AboutSection';
 import { AdminPanelPage } from './components/AdminPanelPage';
 import { ContactSection } from './components/ContactSection';
@@ -14,6 +20,7 @@ import { TherapiesSection } from './components/TherapiesSection';
 import { UserPanelModal } from './components/UserPanelModal';
 import { VisitSchedulingSection } from './components/VisitSchedulingSection';
 import { WhatsAppFloatingButton } from './components/WhatsAppFloatingButton';
+import { auth, googleProvider } from './firebase';
 import {
   BackupSnapshot,
   SiteContent,
@@ -37,6 +44,15 @@ import {
   saveSiteContent,
   saveVisitRequests,
 } from './utils/storage';
+import {
+  checkUserIsAuthorizedAdmin,
+  deleteVisitRequestDoc,
+  fetchVisitRequestsOnce,
+  submitVisitRequestToCloud,
+  subscribeVisitRequests,
+  updateVisitRequestNotes,
+  updateVisitRequestStatus,
+} from './utils/visitRequestsDb';
 
 function detectAdminRoute(): boolean {
   if (typeof window === 'undefined') return false;
@@ -60,9 +76,22 @@ export default function App({ forceAdminPage = false }: AppProps = {}) {
   const [isAdminRoute, setIsAdminRoute] = useState<boolean>(
     () => forceAdminPage || detectAdminRoute()
   );
-  const [requests, setRequests] = useState<VisitRequest[]>(() =>
+  const [localRequests, setLocalRequests] = useState<VisitRequest[]>(() =>
     loadVisitRequests()
   );
+  const [cloudRequests, setCloudRequests] = useState<VisitRequest[]>([]);
+  const [authReady, setAuthReady] = useState(false);
+  const [authUser, setAuthUser] = useState<User | null>(null);
+  const [isCloudAdmin, setIsCloudAdmin] = useState(false);
+  const [cloudAdminChecking, setCloudAdminChecking] = useState(false);
+  const [cloudLoading, setCloudLoading] = useState(false);
+  const [cloudSyncError, setCloudSyncError] = useState<string | null>(null);
+
+  const requests = useMemo(
+    () => (isCloudAdmin ? cloudRequests : localRequests),
+    [isCloudAdmin, cloudRequests, localRequests]
+  );
+
   const [siteContent, setSiteContent] = useState<SiteContent>(() =>
     loadSiteContent()
   );
@@ -152,7 +181,7 @@ export default function App({ forceAdminPage = false }: AppProps = {}) {
         setSiteContent(loadSiteContent());
       } else if (event.key === STORAGE_KEY) {
         skipNextAutoBackupRef.current = true;
-        setRequests(loadVisitRequests());
+        setLocalRequests(loadVisitRequests());
       } else if (event.key === BACKUP_STORAGE_KEY) {
         const next = loadBackups();
         setBackups(next);
@@ -165,10 +194,99 @@ export default function App({ forceAdminPage = false }: AppProps = {}) {
     return () => window.removeEventListener('storage', handleStorage);
   }, []);
 
-  // Persistência primária
+  // Monitora autenticação Google para acesso administrativo seguro em nuvem
   useEffect(() => {
-    saveVisitRequests(requests);
-  }, [requests]);
+    let active = true;
+    const unsubscribe = onAuthStateChanged(auth, async (user) => {
+      if (!active) return;
+      setAuthUser(user);
+      setAuthReady(true);
+      setCloudSyncError(null);
+
+      if (!user) {
+        setIsCloudAdmin(false);
+        setCloudRequests([]);
+        setCloudAdminChecking(false);
+        return;
+      }
+
+      setCloudAdminChecking(true);
+      try {
+        const authorized = await checkUserIsAuthorizedAdmin(
+          user.uid,
+          user.email,
+          user.emailVerified
+        );
+        if (!active) return;
+        setIsCloudAdmin(authorized);
+        if (!authorized) {
+          setCloudRequests([]);
+        }
+      } catch {
+        if (!active) return;
+        setIsCloudAdmin(false);
+        setCloudRequests([]);
+        setCloudSyncError(
+          'Não foi possível validar as permissões da conta Google no momento.'
+        );
+      } finally {
+        if (active) setCloudAdminChecking(false);
+      }
+    });
+
+    return () => {
+      active = false;
+      unsubscribe();
+    };
+  }, []);
+
+  // Escuta agendamentos em tempo real na nuvem apenas para administradores autenticados
+  useEffect(() => {
+    if (!authReady || !authUser || !isCloudAdmin) {
+      setCloudLoading(false);
+      return;
+    }
+    setCloudSyncError(null);
+    setCloudLoading(true);
+    const unsubscribe = subscribeVisitRequests(
+      (items) => {
+        setCloudRequests(items);
+        setCloudSyncError(null);
+        setCloudLoading(false);
+      },
+      (error) => {
+        setCloudLoading(false);
+        const msg = error.message.toLowerCase();
+        if (msg.includes('quota')) {
+          setCloudSyncError(
+            'Limite diário gratuito do banco de dados atingido. Os dados voltam a sincronizar após o reset.'
+          );
+        } else if (msg.includes('permission') || msg.includes('insufficient')) {
+          setCloudSyncError(
+            'Permissão negada ao ler agendamentos. Confirme se entrou com a conta Google autorizada e com e-mail verificado.'
+          );
+        } else if (msg.includes('index') || msg.includes('precondition')) {
+          setCloudSyncError(
+            'Índice do banco de dados em preparação. Clique em "Atualizar" em alguns instantes.'
+          );
+        } else if (msg.includes('offline')) {
+          setCloudSyncError(
+            'Sem conexão com o banco de dados no momento. Verifique sua internet e clique em "Atualizar".'
+          );
+        } else {
+          setCloudSyncError(
+            `Erro ao sincronizar agendamentos em nuvem (${error.message}).`
+          );
+        }
+      }
+    );
+    return unsubscribe;
+  }, [authReady, authUser, isCloudAdmin]);
+
+  // Persistência local (apenas registros legados / conteúdo do site / preferências)
+  useEffect(() => {
+    saveVisitRequests(localRequests);
+  }, [localRequests]);
 
   useEffect(() => {
     saveSiteContent(siteContent);
@@ -232,33 +350,112 @@ export default function App({ forceAdminPage = false }: AppProps = {}) {
     setPrefilledMessage('');
   }, []);
 
-  const handleRequestCreated = useCallback((newRequest: VisitRequest) => {
-    setRequests((prev) => [newRequest, ...prev]);
+  // Envio público da One Page: grava diretamente no Firestore em nuvem
+  const handlePublicRequestCreated = useCallback(
+    async (newRequest: VisitRequest): Promise<VisitRequest> => {
+      return submitVisitRequestToCloud(newRequest, false);
+    },
+    []
+  );
+
+  // Cadastro manual pelo Painel do Usuário
+  const handleManualRequestCreated = useCallback(
+    async (
+      newRequest: VisitRequest
+    ): Promise<{ saved: VisitRequest; syncedToCloud: boolean }> => {
+      if (isCloudAdmin) {
+        const saved = await submitVisitRequestToCloud(newRequest, true);
+        return { saved, syncedToCloud: true };
+      }
+      setLocalRequests((prev) => [newRequest, ...prev]);
+      return { saved: newRequest, syncedToCloud: false };
+    },
+    [isCloudAdmin]
+  );
+
+  const handleUpdateStatus = useCallback(
+    async (id: string, status: VisitStatus) => {
+      if (isCloudAdmin) {
+        await updateVisitRequestStatus(id, status);
+        return;
+      }
+      setLocalRequests((prev) =>
+        prev.map((item) =>
+          item.id === id
+            ? { ...item, status, updatedAt: new Date().toISOString() }
+            : item
+        )
+      );
+    },
+    [isCloudAdmin]
+  );
+
+  const handleUpdateNotes = useCallback(
+    async (id: string, adminNotes: string) => {
+      if (isCloudAdmin) {
+        await updateVisitRequestNotes(id, adminNotes);
+        return;
+      }
+      setLocalRequests((prev) =>
+        prev.map((item) =>
+          item.id === id
+            ? { ...item, adminNotes, updatedAt: new Date().toISOString() }
+            : item
+        )
+      );
+    },
+    [isCloudAdmin]
+  );
+
+  const handleDeleteRequest = useCallback(
+    async (id: string) => {
+      if (isCloudAdmin) {
+        await deleteVisitRequestDoc(id);
+        return;
+      }
+      setLocalRequests((prev) => prev.filter((item) => item.id !== id));
+    },
+    [isCloudAdmin]
+  );
+
+  const handleGoogleSignIn = useCallback(async () => {
+    setCloudSyncError(null);
+    await signInWithPopup(auth, googleProvider);
   }, []);
 
-  const handleUpdateStatus = useCallback((id: string, status: VisitStatus) => {
-    setRequests((prev) =>
-      prev.map((item) =>
-        item.id === id
-          ? { ...item, status, updatedAt: new Date().toISOString() }
-          : item
-      )
-    );
+  const handleGoogleSignOut = useCallback(async () => {
+    setCloudSyncError(null);
+    await signOut(auth);
   }, []);
 
-  const handleUpdateNotes = useCallback((id: string, adminNotes: string) => {
-    setRequests((prev) =>
-      prev.map((item) =>
-        item.id === id
-          ? { ...item, adminNotes, updatedAt: new Date().toISOString() }
-          : item
-      )
-    );
-  }, []);
+  const handleRefreshCloudRequests = useCallback(async (): Promise<number> => {
+    if (!isCloudAdmin) return 0;
+    setCloudLoading(true);
+    try {
+      const fresh = await fetchVisitRequestsOnce();
+      setCloudRequests(fresh);
+      setCloudSyncError(null);
+      return fresh.length;
+    } finally {
+      setCloudLoading(false);
+    }
+  }, [isCloudAdmin]);
 
-  const handleDeleteRequest = useCallback((id: string) => {
-    setRequests((prev) => prev.filter((item) => item.id !== id));
-  }, []);
+  const handleMigrateLocalRequests = useCallback(async (): Promise<number> => {
+    if (!isCloudAdmin || localRequests.length === 0) return 0;
+    const remaining: VisitRequest[] = [];
+    let migrated = 0;
+    for (const item of localRequests) {
+      try {
+        await submitVisitRequestToCloud(item, true);
+        migrated += 1;
+      } catch {
+        remaining.push(item);
+      }
+    }
+    setLocalRequests(remaining);
+    return migrated;
+  }, [isCloudAdmin, localRequests]);
 
   const handleUpdateContent = useCallback((next: SiteContent) => {
     setSiteContent(next);
@@ -290,14 +487,14 @@ export default function App({ forceAdminPage = false }: AppProps = {}) {
   const handleRestoreBackup = useCallback((snapshot: BackupSnapshot) => {
     skipNextAutoBackupRef.current = true;
     setSiteContent(snapshot.content);
-    setRequests(snapshot.requests);
+    setLocalRequests(snapshot.requests);
   }, []);
 
   const handleRestoreFromJson = useCallback(
     (data: { content: SiteContent; requests: VisitRequest[] }) => {
       skipNextAutoBackupRef.current = true;
       setSiteContent(data.content);
-      setRequests(data.requests);
+      setLocalRequests(data.requests);
     },
     []
   );
@@ -389,7 +586,7 @@ export default function App({ forceAdminPage = false }: AppProps = {}) {
           preselectedType={preselectedType}
           prefilledMessage={prefilledMessage}
           onPrefillConsumed={handlePrefillConsumed}
-          onRequestCreated={handleRequestCreated}
+          onRequestCreated={handlePublicRequestCreated}
           onOpenPrivacy={() => setPrivacyOpen(true)}
         />
 
@@ -417,9 +614,20 @@ export default function App({ forceAdminPage = false }: AppProps = {}) {
         open={userPanelOpen}
         requests={requests}
         content={siteContent}
+        authReady={authReady}
+        authUserEmail={authUser?.email ?? null}
+        isCloudAdmin={isCloudAdmin}
+        cloudAdminChecking={cloudAdminChecking}
+        cloudLoading={cloudLoading}
+        cloudSyncError={cloudSyncError}
+        pendingLocalCount={localRequests.length}
         onClose={() => setUserPanelOpen(false)}
         onOpenAdmin={handleOpenAdmin}
-        onCreateRequest={handleRequestCreated}
+        onGoogleSignIn={handleGoogleSignIn}
+        onGoogleSignOut={handleGoogleSignOut}
+        onRefreshCloud={handleRefreshCloudRequests}
+        onMigrateLocalRequests={handleMigrateLocalRequests}
+        onCreateRequest={handleManualRequestCreated}
         onUpdateStatus={handleUpdateStatus}
         onUpdateNotes={handleUpdateNotes}
         onDeleteRequest={handleDeleteRequest}

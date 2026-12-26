@@ -1,5 +1,6 @@
 import { ChangeEvent, FormEvent, useEffect, useState } from 'react';
 import {
+  AlignLeft,
   Check,
   Copy,
   Database,
@@ -31,11 +32,13 @@ import {
   LeadershipMember,
   SiteContent,
   StructurePhoto,
+  TextFormat,
   TherapyModality,
   VisitRequest,
 } from '../types';
 import { exportFullBackupToExcel } from '../utils/reports';
 import { resolveAssetUrl, resolveLogoForDarkBg } from '../utils/assets';
+import { updateTextFormatMap } from '../utils/textFormat';
 import {
   exportBackupToJson,
   parseBackupJsonFile,
@@ -43,6 +46,7 @@ import {
   saveSiteContent,
   saveVisitRequests,
 } from '../utils/storage';
+import { TextFormatToolbar } from './TextFormatToolbar';
 
 const ADMIN_PASSWORD = String.fromCharCode(
   65, 100, 109, 105, 110, 49, 50, 51
@@ -75,6 +79,7 @@ type AdminTab =
   | 'fotos'
   | 'metodosEquipe'
   | 'contato'
+  | 'alinhamento'
   | 'backup';
 
 const THERAPY_CATEGORY_OPTIONS: TherapyModality['category'][] = [
@@ -98,7 +103,92 @@ const TABS: { id: AdminTab; label: string; icon: typeof Sparkles }[] = [
   { id: 'fotos', label: 'Fotos e Estrutura', icon: ImageIcon },
   { id: 'metodosEquipe', label: 'Métodos e Equipe', icon: Users },
   { id: 'contato', label: 'Contato e Localização', icon: MapPin },
+  { id: 'alinhamento', label: 'Alinhamento', icon: AlignLeft },
   { id: 'backup', label: 'Backup e Dados', icon: Database },
+];
+
+const STATIC_FORMAT_GROUPS: {
+  group: string;
+  items: { key: string; label: string }[];
+}[] = [
+  {
+    group: 'História — Rótulo e Pilares (01, 02 e 03)',
+    items: [
+      { key: 'history.eyebrow', label: 'Rótulo acima do título' },
+      { key: 'history.pillar.0.title', label: 'Pilar 01 — Título (Propósito)' },
+      { key: 'history.pillar.0.text', label: 'Pilar 01 — Descrição' },
+      { key: 'history.pillar.1.title', label: 'Pilar 02 — Título (Atuação Interdisciplinar)' },
+      { key: 'history.pillar.1.text', label: 'Pilar 02 — Descrição' },
+      { key: 'history.pillar.2.title', label: 'Pilar 03 — Título (Legado de Amor)' },
+      { key: 'history.pillar.2.text', label: 'Pilar 03 — Descrição' },
+    ],
+  },
+  {
+    group: 'Especialidades — Cabeçalho da seção',
+    items: [
+      { key: 'therapies.eyebrow', label: 'Rótulo acima do título' },
+      { key: 'therapies.heading', label: 'Título da seção' },
+      { key: 'therapies.subtitle', label: 'Subtítulo / descrição' },
+    ],
+  },
+  {
+    group: 'Métodos e Técnicas — Cabeçalho da seção',
+    items: [
+      { key: 'methods.eyebrow', label: 'Rótulo acima do título' },
+      { key: 'methods.heading', label: 'Título da seção' },
+      { key: 'methods.subtitle', label: 'Subtítulo / descrição' },
+    ],
+  },
+  {
+    group: 'Nossa Estrutura — Cabeçalho da seção',
+    items: [
+      { key: 'structure.eyebrow', label: 'Rótulo acima do título' },
+      { key: 'structure.heading', label: 'Título da seção' },
+      { key: 'structure.subtitle', label: 'Subtítulo / descrição' },
+    ],
+  },
+  {
+    group: 'Equipe e Liderança — Cabeçalho da seção',
+    items: [
+      { key: 'team.eyebrow', label: 'Rótulo acima do título' },
+      { key: 'team.heading', label: 'Título da seção' },
+      { key: 'team.subtitle', label: 'Subtítulo / descrição' },
+    ],
+  },
+  {
+    group: 'Credenciamento e Parcerias',
+    items: [
+      { key: 'partners.eyebrow', label: 'Rótulo acima do título' },
+      { key: 'partners.heading', label: 'Título da seção' },
+      { key: 'partners.subtitle', label: 'Subtítulo / descrição' },
+      { key: 'partners.pillar.0.title', label: '01 — Título (Operadoras)' },
+      { key: 'partners.pillar.0.text', label: '01 — Descrição' },
+      { key: 'partners.pillar.1.title', label: '02 — Título (Escolas)' },
+      { key: 'partners.pillar.1.text', label: '02 — Descrição' },
+      { key: 'partners.pillar.2.title', label: '03 — Título (Profissionais)' },
+      { key: 'partners.pillar.2.text', label: '03 — Descrição' },
+    ],
+  },
+  {
+    group: 'Agendamento de Visitas',
+    items: [
+      { key: 'scheduling.eyebrow', label: 'Rótulo acima do título' },
+      { key: 'scheduling.heading', label: 'Título da seção' },
+      { key: 'scheduling.subtitle', label: 'Subtítulo / descrição' },
+      { key: 'scheduling.confirmationTitle', label: 'Confirmação — Título' },
+      { key: 'scheduling.confirmationText', label: 'Confirmação — Descrição' },
+      { key: 'scheduling.lgpdTitle', label: 'LGPD — Título' },
+      { key: 'scheduling.lgpdText', label: 'LGPD — Descrição' },
+    ],
+  },
+  {
+    group: 'Contato e Localização — Cabeçalho da seção',
+    items: [
+      { key: 'contact.eyebrow', label: 'Rótulo acima do título' },
+      { key: 'contact.heading', label: 'Título da seção' },
+      { key: 'contact.subtitle', label: 'Subtítulo / descrição' },
+    ],
+  },
 ];
 
 export function AdminPanelPage({
@@ -160,6 +250,13 @@ export function AdminPanelPage({
     value: SiteContent[K]
   ) => {
     onUpdateContent({ ...content, [key]: value });
+  };
+
+  const setTextFormat = (key: string, patch: Partial<TextFormat>) => {
+    updateField(
+      'textFormats',
+      updateTextFormatMap(content.textFormats, key, patch)
+    );
   };
 
   const handleImageUpload = async (
@@ -529,6 +626,8 @@ export function AdminPanelPage({
                   label="Conceito (acima do título)"
                   value={content.concept}
                   onChange={(v) => updateField('concept', v)}
+                  format={content.textFormats?.['hero.concept']}
+                  onFormatChange={(p) => setTextFormat('hero.concept', p)}
                 />
                 <TextField
                   label="Slogan"
@@ -539,12 +638,16 @@ export function AdminPanelPage({
                   label="Título principal da capa"
                   value={content.heroTitle}
                   onChange={(v) => updateField('heroTitle', v)}
+                  format={content.textFormats?.['hero.title']}
+                  onFormatChange={(p) => setTextFormat('hero.title', p)}
                   className="md:col-span-2"
                 />
                 <TextAreaField
                   label="Subtítulo da capa"
                   value={content.heroSubtitle}
                   onChange={(v) => updateField('heroSubtitle', v)}
+                  format={content.textFormats?.['hero.subtitle']}
+                  onFormatChange={(p) => setTextFormat('hero.subtitle', p)}
                   className="md:col-span-2"
                   rows={3}
                 />
@@ -606,31 +709,65 @@ export function AdminPanelPage({
                           ariaLabel={`Excluir destaque ${idx + 1}`}
                         />
                       </div>
-                      <input
-                        type="text"
-                        value={item.title}
-                        onChange={(e) => {
-                          const next = [...content.heroHighlights];
-                          next[idx] = { ...next[idx], title: e.target.value };
-                          updateField('heroHighlights', next);
-                        }}
-                        placeholder="Título"
-                        className="w-full rounded-md border border-[#102B70]/20 bg-white px-3 py-1.5 text-sm text-[#102B70]"
-                      />
-                      <input
-                        type="text"
-                        value={item.subtitle}
-                        onChange={(e) => {
-                          const next = [...content.heroHighlights];
-                          next[idx] = {
-                            ...next[idx],
-                            subtitle: e.target.value,
-                          };
-                          updateField('heroHighlights', next);
-                        }}
-                        placeholder="Subtítulo"
-                        className="w-full rounded-md border border-[#102B70]/20 bg-white px-3 py-1.5 text-sm text-[#102B70]"
-                      />
+                      <div className="space-y-1">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-[11px] font-medium text-[#52627A]">
+                            Título
+                          </span>
+                          <TextFormatToolbar
+                            format={
+                              content.textFormats?.[`hero.highlight.${idx}.title`]
+                            }
+                            onChange={(p) =>
+                              setTextFormat(`hero.highlight.${idx}.title`, p)
+                            }
+                            ariaPrefix={`Destaque ${idx + 1} título`}
+                          />
+                        </div>
+                        <input
+                          type="text"
+                          value={item.title}
+                          onChange={(e) => {
+                            const next = [...content.heroHighlights];
+                            next[idx] = { ...next[idx], title: e.target.value };
+                            updateField('heroHighlights', next);
+                          }}
+                          placeholder="Título"
+                          className="w-full rounded-md border border-[#102B70]/20 bg-white px-3 py-1.5 text-sm text-[#102B70]"
+                        />
+                      </div>
+                      <div className="space-y-1">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-[11px] font-medium text-[#52627A]">
+                            Subtítulo
+                          </span>
+                          <TextFormatToolbar
+                            format={
+                              content.textFormats?.[
+                                `hero.highlight.${idx}.subtitle`
+                              ]
+                            }
+                            onChange={(p) =>
+                              setTextFormat(`hero.highlight.${idx}.subtitle`, p)
+                            }
+                            ariaPrefix={`Destaque ${idx + 1} subtítulo`}
+                          />
+                        </div>
+                        <input
+                          type="text"
+                          value={item.subtitle}
+                          onChange={(e) => {
+                            const next = [...content.heroHighlights];
+                            next[idx] = {
+                              ...next[idx],
+                              subtitle: e.target.value,
+                            };
+                            updateField('heroHighlights', next);
+                          }}
+                          placeholder="Subtítulo"
+                          className="w-full rounded-md border border-[#102B70]/20 bg-white px-3 py-1.5 text-sm text-[#102B70]"
+                        />
+                      </div>
                     </div>
                   ))}
                 </div>
@@ -675,6 +812,10 @@ export function AdminPanelPage({
                     label="Frase de encerramento no rodapé"
                     value={content.closingPhrase}
                     onChange={(v) => updateField('closingPhrase', v)}
+                    format={content.textFormats?.['footer.closingPhrase']}
+                    onFormatChange={(p) =>
+                      setTextFormat('footer.closingPhrase', p)
+                    }
                   />
                   <TextField
                     label="Texto do link de Privacidade (LGPD)"
@@ -742,6 +883,8 @@ export function AdminPanelPage({
                   label="Título da seção História"
                   value={content.historyHeading}
                   onChange={(v) => updateField('historyHeading', v)}
+                  format={content.textFormats?.['history.heading']}
+                  onFormatChange={(p) => setTextFormat('history.heading', p)}
                 />
 
                 <div className="space-y-3">
@@ -750,27 +893,38 @@ export function AdminPanelPage({
                       key={idx}
                       className="rounded-lg border border-[#102B70]/12 bg-[#F4F7F9] p-3.5 space-y-2"
                     >
-                      <div className="flex items-center justify-between">
+                      <div className="flex items-center justify-between gap-2">
                         <span className="text-xs font-semibold text-[#52627A]">
                           Parágrafo {idx + 1}
                         </span>
-                        <InlineDeleteButton
-                          active={confirmDeleteId === `hist-para-${idx}`}
-                          onRequest={() =>
-                            setConfirmDeleteId(`hist-para-${idx}`)
-                          }
-                          onCancel={() => setConfirmDeleteId(null)}
-                          onConfirm={() => {
-                            updateField(
-                              'historyParagraphs',
-                              content.historyParagraphs.filter(
-                                (_, i) => i !== idx
-                              )
-                            );
-                            setConfirmDeleteId(null);
-                          }}
-                          ariaLabel={`Excluir parágrafo ${idx + 1}`}
-                        />
+                        <div className="flex items-center gap-2">
+                          <TextFormatToolbar
+                            format={
+                              content.textFormats?.[`history.paragraph.${idx}`]
+                            }
+                            onChange={(p) =>
+                              setTextFormat(`history.paragraph.${idx}`, p)
+                            }
+                            ariaPrefix={`Parágrafo ${idx + 1}`}
+                          />
+                          <InlineDeleteButton
+                            active={confirmDeleteId === `hist-para-${idx}`}
+                            onRequest={() =>
+                              setConfirmDeleteId(`hist-para-${idx}`)
+                            }
+                            onCancel={() => setConfirmDeleteId(null)}
+                            onConfirm={() => {
+                              updateField(
+                                'historyParagraphs',
+                                content.historyParagraphs.filter(
+                                  (_, i) => i !== idx
+                                )
+                              );
+                              setConfirmDeleteId(null);
+                            }}
+                            ariaLabel={`Excluir parágrafo ${idx + 1}`}
+                          />
+                        </div>
                       </div>
                       <textarea
                         rows={3}
@@ -790,6 +944,8 @@ export function AdminPanelPage({
                   label="Citação em destaque"
                   value={content.historyQuote}
                   onChange={(v) => updateField('historyQuote', v)}
+                  format={content.textFormats?.['history.quote']}
+                  onFormatChange={(p) => setTextFormat('history.quote', p)}
                   rows={2}
                 />
 
@@ -809,6 +965,10 @@ export function AdminPanelPage({
                       label="Legenda da foto"
                       value={content.historyPhotoCaption}
                       onChange={(v) => updateField('historyPhotoCaption', v)}
+                      format={content.textFormats?.['history.photoCaption']}
+                      onFormatChange={(p) =>
+                        setTextFormat('history.photoCaption', p)
+                      }
                     />
                     <label className="inline-flex items-center gap-1.5 rounded-md border border-[#102B70]/25 bg-white px-3 py-1.5 text-xs font-medium text-[#102B70] hover:bg-[#102B70]/5 cursor-pointer">
                       <ImageIcon className="h-3.5 w-3.5" />
@@ -914,6 +1074,12 @@ export function AdminPanelPage({
                             next[idx] = { ...next[idx], title: v };
                             updateField('therapies', next);
                           }}
+                          format={
+                            content.textFormats?.[`therapy.${therapy.id}.title`]
+                          }
+                          onFormatChange={(p) =>
+                            setTextFormat(`therapy.${therapy.id}.title`, p)
+                          }
                         />
                       </div>
                       <div className="md:col-span-5">
@@ -949,6 +1115,12 @@ export function AdminPanelPage({
                           next[idx] = { ...next[idx], summary: v };
                           updateField('therapies', next);
                         }}
+                        format={
+                          content.textFormats?.[`therapy.${therapy.id}.summary`]
+                        }
+                        onFormatChange={(p) =>
+                          setTextFormat(`therapy.${therapy.id}.summary`, p)
+                        }
                         rows={2}
                         className="md:col-span-6"
                       />
@@ -960,6 +1132,12 @@ export function AdminPanelPage({
                           next[idx] = { ...next[idx], details: v };
                           updateField('therapies', next);
                         }}
+                        format={
+                          content.textFormats?.[`therapy.${therapy.id}.details`]
+                        }
+                        onFormatChange={(p) =>
+                          setTextFormat(`therapy.${therapy.id}.details`, p)
+                        }
                         rows={2}
                         className="md:col-span-6"
                       />
@@ -1210,6 +1388,10 @@ export function AdminPanelPage({
                         next[idx] = { ...next[idx], title: v };
                         updateField('structurePhotos', next);
                       }}
+                      format={content.textFormats?.[`photo.${photo.id}.title`]}
+                      onFormatChange={(p) =>
+                        setTextFormat(`photo.${photo.id}.title`, p)
+                      }
                     />
                     <TextAreaField
                       label="Descrição"
@@ -1219,6 +1401,12 @@ export function AdminPanelPage({
                         next[idx] = { ...next[idx], description: v };
                         updateField('structurePhotos', next);
                       }}
+                      format={
+                        content.textFormats?.[`photo.${photo.id}.description`]
+                      }
+                      onFormatChange={(p) =>
+                        setTextFormat(`photo.${photo.id}.description`, p)
+                      }
                       rows={2}
                     />
                     <TextField
@@ -1316,6 +1504,12 @@ export function AdminPanelPage({
                               next[idx] = { ...next[idx], title: v };
                               updateField('methods', next);
                             }}
+                            format={
+                              content.textFormats?.[`method.${method.id}.title`]
+                            }
+                            onFormatChange={(p) =>
+                              setTextFormat(`method.${method.id}.title`, p)
+                            }
                           />
                         </div>
                         <div className="md:col-span-5">
@@ -1330,6 +1524,14 @@ export function AdminPanelPage({
                               };
                               updateField('methods', next);
                             }}
+                            format={
+                              content.textFormats?.[
+                                `method.${method.id}.subtitle`
+                              ]
+                            }
+                            onFormatChange={(p) =>
+                              setTextFormat(`method.${method.id}.subtitle`, p)
+                            }
                           />
                         </div>
                         <TextAreaField
@@ -1340,6 +1542,14 @@ export function AdminPanelPage({
                             next[idx] = { ...next[idx], description: v };
                             updateField('methods', next);
                           }}
+                          format={
+                            content.textFormats?.[
+                              `method.${method.id}.description`
+                            ]
+                          }
+                          onFormatChange={(p) =>
+                            setTextFormat(`method.${method.id}.description`, p)
+                          }
                           rows={2}
                           className="md:col-span-12"
                         />
@@ -1447,6 +1657,12 @@ export function AdminPanelPage({
                               next[idx] = { ...next[idx], name: v };
                               updateField('leadership', next);
                             }}
+                            format={
+                              content.textFormats?.[`member.${member.id}.name`]
+                            }
+                            onFormatChange={(p) =>
+                              setTextFormat(`member.${member.id}.name`, p)
+                            }
                           />
                         </div>
                         <div className="md:col-span-3">
@@ -1458,6 +1674,12 @@ export function AdminPanelPage({
                               next[idx] = { ...next[idx], role: v };
                               updateField('leadership', next);
                             }}
+                            format={
+                              content.textFormats?.[`member.${member.id}.role`]
+                            }
+                            onFormatChange={(p) =>
+                              setTextFormat(`member.${member.id}.role`, p)
+                            }
                           />
                         </div>
                         <div className="md:col-span-3">
@@ -1472,6 +1694,17 @@ export function AdminPanelPage({
                               };
                               updateField('leadership', next);
                             }}
+                            format={
+                              content.textFormats?.[
+                                `member.${member.id}.credentials`
+                              ]
+                            }
+                            onFormatChange={(p) =>
+                              setTextFormat(
+                                `member.${member.id}.credentials`,
+                                p
+                              )
+                            }
                           />
                         </div>
                         <TextAreaField
@@ -1482,6 +1715,12 @@ export function AdminPanelPage({
                             next[idx] = { ...next[idx], bio: v };
                             updateField('leadership', next);
                           }}
+                          format={
+                            content.textFormats?.[`member.${member.id}.bio`]
+                          }
+                          onFormatChange={(p) =>
+                            setTextFormat(`member.${member.id}.bio`, p)
+                          }
                           rows={2}
                           className="md:col-span-12"
                         />
@@ -1569,6 +1808,8 @@ export function AdminPanelPage({
                   label="Endereço completo no rodapé"
                   value={content.footerAddress}
                   onChange={(v) => updateField('footerAddress', v)}
+                  format={content.textFormats?.['footer.address']}
+                  onFormatChange={(p) => setTextFormat('footer.address', p)}
                   className="md:col-span-2"
                 />
                 <TextField
@@ -1947,6 +2188,68 @@ export function AdminPanelPage({
               </div>
             </div>
           )}
+
+          {/* ABA 8: ALINHAMENTO E NEGRITO DOS TEXTOS FIXOS */}
+          {activeTab === 'alinhamento' && (
+            <div className="space-y-6">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h2 className="font-display text-base font-semibold text-[#102B70]">
+                    Alinhamento e Negrito dos Textos da Página
+                  </h2>
+                  <p className="text-xs text-[#52627A] mt-0.5">
+                    Ajuste apenas alinhamento (esquerda, centro, direita,
+                    justificar) e negrito sem alterar fontes, tamanhos ou
+                    posições. Os textos editáveis das outras abas também já
+                    possuem os botões logo acima de cada campo.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    updateField('textFormats', {});
+                    setFeedback(
+                      'Formatações de alinhamento e negrito restauradas para o padrão.'
+                    );
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-md border border-[#102B70]/25 bg-white px-3.5 py-2 text-xs font-semibold text-[#102B70] hover:bg-[#F4F7F9] cursor-pointer"
+                >
+                  <RotateCcw className="h-3.5 w-3.5" />
+                  Restaurar padrão
+                </button>
+              </div>
+
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                {STATIC_FORMAT_GROUPS.map((section) => (
+                  <div
+                    key={section.group}
+                    className="rounded-xl border border-[#102B70]/12 bg-[#F4F7F9] p-4 space-y-2.5"
+                  >
+                    <h3 className="font-display text-xs font-semibold text-[#102B70]">
+                      {section.group}
+                    </h3>
+                    <div className="divide-y divide-[#102B70]/10 rounded-lg border border-[#102B70]/10 bg-white">
+                      {section.items.map((item) => (
+                        <div
+                          key={item.key}
+                          className="flex items-center justify-between gap-3 px-3 py-2"
+                        >
+                          <span className="text-xs text-[#52627A] truncate">
+                            {item.label}
+                          </span>
+                          <TextFormatToolbar
+                            format={content.textFormats?.[item.key]}
+                            onChange={(p) => setTextFormat(item.key, p)}
+                            ariaPrefix={`${section.group} — ${item.label}`}
+                          />
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
       </main>
     </div>
@@ -1958,14 +2261,32 @@ interface TextFieldProps {
   value: string;
   onChange: (value: string) => void;
   className?: string;
+  format?: TextFormat;
+  onFormatChange?: (patch: Partial<TextFormat>) => void;
 }
 
-function TextField({ label, value, onChange, className = '' }: TextFieldProps) {
+function TextField({
+  label,
+  value,
+  onChange,
+  className = '',
+  format,
+  onFormatChange,
+}: TextFieldProps) {
   return (
     <div className={className}>
-      <label className="block text-xs font-semibold text-[#102B70] mb-1">
-        {label}
-      </label>
+      <div className="mb-1 flex items-center justify-between gap-2">
+        <label className="block text-xs font-semibold text-[#102B70] truncate">
+          {label}
+        </label>
+        {onFormatChange && (
+          <TextFormatToolbar
+            format={format}
+            onChange={onFormatChange}
+            ariaPrefix={label}
+          />
+        )}
+      </div>
       <input
         type="text"
         value={value}
@@ -1982,6 +2303,8 @@ interface TextAreaFieldProps {
   onChange: (value: string) => void;
   rows?: number;
   className?: string;
+  format?: TextFormat;
+  onFormatChange?: (patch: Partial<TextFormat>) => void;
 }
 
 function TextAreaField({
@@ -1990,12 +2313,23 @@ function TextAreaField({
   onChange,
   rows = 3,
   className = '',
+  format,
+  onFormatChange,
 }: TextAreaFieldProps) {
   return (
     <div className={className}>
-      <label className="block text-xs font-semibold text-[#102B70] mb-1">
-        {label}
-      </label>
+      <div className="mb-1 flex items-center justify-between gap-2">
+        <label className="block text-xs font-semibold text-[#102B70] truncate">
+          {label}
+        </label>
+        {onFormatChange && (
+          <TextFormatToolbar
+            format={format}
+            onChange={onFormatChange}
+            ariaPrefix={label}
+          />
+        )}
+      </div>
       <textarea
         rows={rows}
         value={value}

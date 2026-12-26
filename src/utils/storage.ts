@@ -84,6 +84,12 @@ function normalizeSiteContent(parsed: Partial<SiteContent>): SiteContent {
             : member;
         })
       : DEFAULT_SITE_CONTENT.leadership,
+    textFormats:
+      parsed.textFormats &&
+      typeof parsed.textFormats === 'object' &&
+      !Array.isArray(parsed.textFormats)
+        ? parsed.textFormats
+        : {},
   };
 }
 
@@ -341,7 +347,11 @@ export function readImageFileAsDataUrl(file: File): Promise<string> {
 }
 
 export function formatBrazilianPhone(value: string): string {
-  const digits = value.replace(/\D/g, '').slice(0, 11);
+  let rawDigits = value.replace(/\D/g, '');
+  if (rawDigits.length > 11 && rawDigits.startsWith('55')) {
+    rawDigits = rawDigits.slice(2);
+  }
+  const digits = rawDigits.slice(0, 11);
   if (digits.length <= 2) {
     return digits.length ? `(${digits}` : '';
   }

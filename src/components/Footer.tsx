@@ -2,6 +2,7 @@ import { Lock } from 'lucide-react';
 import { buildWhatsAppUrl } from '../data/instituteConfig';
 import { SiteContent } from '../types';
 import { resolveLogoForDarkBg } from '../utils/assets';
+import { getTextFormatClasses } from '../utils/textFormat';
 
 interface FooterProps {
   content: SiteContent;
@@ -33,10 +34,14 @@ export function Footer({ content, onOpenPrivacy, onOpenAdmin }: FooterProps) {
               referrerPolicy="no-referrer"
               className="h-16 md:h-20 w-auto object-contain"
             />
-            <p className="mt-4 font-display text-base text-[#D6B65D]">
+            <p
+              className={`mt-4 font-display text-base text-[#D6B65D] ${getTextFormatClasses(content.textFormats, 'footer.closingPhrase')}`}
+            >
               “{content.closingPhrase}”
             </p>
-            <p className="mt-2 text-sm text-white/80 max-w-md leading-relaxed tabular-nums">
+            <p
+              className={`mt-2 text-sm text-white/80 max-w-md leading-relaxed tabular-nums ${getTextFormatClasses(content.textFormats, 'footer.address')}`}
+            >
               {content.fullName}
               <br />
               CNPJ: {content.cnpj}

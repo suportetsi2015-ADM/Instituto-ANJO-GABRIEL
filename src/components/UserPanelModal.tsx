@@ -1,5 +1,7 @@
 import { FormEvent, useEffect, useMemo, useState } from 'react';
 import {
+  Cloud,
+  CloudOff,
   Eye,
   EyeOff,
   FileSpreadsheet,
@@ -10,8 +12,10 @@ import {
   MessageCircle,
   Minimize2,
   Plus,
+  RefreshCw,
   Search,
   Trash2,
+  Upload,
   X,
 } from 'lucide-react';
 import { VISIT_TYPES, buildWhatsAppUrl } from '../data/instituteConfig';
@@ -29,6 +33,7 @@ import {
   generateProtocol,
   getTodayIso,
 } from '../utils/storage';
+import { generateSafeDocId } from '../utils/visitRequestsDb';
 
 const USER_PANEL_PASSWORD = String.fromCharCode(
   71, 97, 98, 114, 105, 101, 108, 64, 50, 55
@@ -42,12 +47,25 @@ interface UserPanelModalProps {
   open: boolean;
   requests: VisitRequest[];
   content: SiteContent;
+  authReady: boolean;
+  authUserEmail: string | null;
+  isCloudAdmin: boolean;
+  cloudAdminChecking: boolean;
+  cloudLoading: boolean;
+  cloudSyncError: string | null;
+  pendingLocalCount: number;
   onClose: () => void;
   onOpenAdmin: (alreadyUnlocked?: boolean) => void;
-  onCreateRequest: (request: VisitRequest) => void;
-  onUpdateStatus: (id: string, status: VisitStatus) => void;
-  onUpdateNotes: (id: string, notes: string) => void;
-  onDeleteRequest: (id: string) => void;
+  onGoogleSignIn: () => Promise<void>;
+  onGoogleSignOut: () => Promise<void>;
+  onRefreshCloud: () => Promise<number>;
+  onMigrateLocalRequests: () => Promise<number>;
+  onCreateRequest: (
+    request: VisitRequest
+  ) => Promise<{ saved: VisitRequest; syncedToCloud: boolean }>;
+  onUpdateStatus: (id: string, status: VisitStatus) => Promise<void>;
+  onUpdateNotes: (id: string, notes: string) => Promise<void>;
+  onDeleteRequest: (id: string) => Promise<void>;
 }
 
 const ALL_STATUSES: VisitStatus[] = [
@@ -76,8 +94,19 @@ export function UserPanelModal({
   open,
   requests,
   content,
+  authReady,
+  authUserEmail,
+  isCloudAdmin,
+  cloudAdminChecking,
+  cloudLoading,
+  cloudSyncError,
+  pendingLocalCount,
   onClose,
   onOpenAdmin,
+  onGoogleSignIn,
+  onGoogleSignOut,
+  onRefreshCloud,
+  onMigrateLocalRequests,
   onCreateRequest,
   onUpdateStatus,
   onUpdateNotes,
@@ -94,9 +123,13 @@ export function UserPanelModal({
   const [feedback, setFeedback] = useState<string | null>(null);
   const [exportingPdf, setExportingPdf] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [cloudBusy, setCloudBusy] = useState(false);
+  const [savingNotesId, setSavingNotesId] = useState<string | null>(null);
+  const [noteDrafts, setNoteDrafts] = useState<Record<string, string>>({});
 
   // Formulário para inserir agendamento manualmente
   const [showNewRequestForm, setShowNewRequestForm] = useState(false);
+  const [savingNewReq, setSavingNewReq] = useState(false);
   const [newReqName, setNewReqName] = useState('');
   const [newReqPhone, setNewReqPhone] = useState('');
   const [newReqEmail, setNewReqEmail] = useState('');
@@ -198,34 +231,167 @@ export function UserPanelModal({
     onClose();
   };
 
-  const handleCreateManualRequest = (event: FormEvent<HTMLFormElement>) => {
+  const handleGoogleConnect = async () => {
+    if (cloudBusy) return;
+    setCloudBusy(true);
+    try {
+      await onGoogleSignIn();
+    } catch (err) {
+      const msg = err instanceof Error ? err.message.toLowerCase() : '';
+      if (msg.includes('popup-closed')) {
+        setFeedback('Janela de login fechada antes da conclusão.');
+      } else if (msg.includes('popup-blocked')) {
+        setFeedback(
+          'O navegador bloqueou a janela do Google. Permita pop-ups para este site e tente novamente.'
+        );
+      } else {
+        setFeedback(
+          'Não foi possível conectar com a conta Google agora. Tente novamente.'
+        );
+      }
+    } finally {
+      setCloudBusy(false);
+    }
+  };
+
+  const handleGoogleDisconnect = async () => {
+    if (cloudBusy) return;
+    setCloudBusy(true);
+    try {
+      await onGoogleSignOut();
+      setNoteDrafts({});
+      setFeedback('Conta Google desconectada.');
+    } catch {
+      setFeedback('Não foi possível desconectar a conta Google.');
+    } finally {
+      setCloudBusy(false);
+    }
+  };
+
+  const handleRefreshClick = async () => {
+    if (cloudBusy || !isCloudAdmin) return;
+    setCloudBusy(true);
+    try {
+      const count = await onRefreshCloud();
+      setFeedback(
+        count === 0
+          ? 'Lista atualizada: nenhum agendamento encontrado na nuvem ainda.'
+          : `Lista atualizada: ${count} ${count === 1 ? 'agendamento encontrado' : 'agendamentos encontrados'}.`
+      );
+    } catch {
+      setFeedback(
+        'Não foi possível atualizar agora. Verifique sua conexão e tente novamente.'
+      );
+    } finally {
+      setCloudBusy(false);
+    }
+  };
+
+  const handleMigrateClick = async () => {
+    if (cloudBusy || pendingLocalCount === 0) return;
+    setCloudBusy(true);
+    try {
+      const migrated = await onMigrateLocalRequests();
+      if (migrated > 0) {
+        setFeedback(
+          `${migrated} ${migrated === 1 ? 'agendamento local enviado' : 'agendamentos locais enviados'} para a nuvem.`
+        );
+      } else {
+        setFeedback('Não foi possível migrar os registros locais agora.');
+      }
+    } catch {
+      setFeedback('Erro ao migrar registros locais para a nuvem.');
+    } finally {
+      setCloudBusy(false);
+    }
+  };
+
+  const handleCreateManualRequest = async (
+    event: FormEvent<HTMLFormElement>
+  ) => {
     event.preventDefault();
-    if (newReqName.trim().length < 2) return;
+    if (savingNewReq || newReqName.trim().length < 2) return;
     const nowIso = new Date().toISOString();
-    onCreateRequest({
-      id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-      protocol: generateProtocol(),
-      fullName: newReqName.trim(),
-      phone: newReqPhone.trim() || '(00) 00000-0000',
-      email: newReqEmail.trim().toLowerCase() || 'nao-informado@instituto.local',
-      visitType: newReqType,
-      visitorsCount: Math.max(1, Math.min(20, Number(newReqVisitors) || 1)),
-      preferredDate: newReqDate || getTodayIso(),
-      preferredTime: newReqTime,
-      message: newReqMessage.trim(),
-      lgpdAccepted: true,
-      status: 'Recebido',
-      adminNotes: 'Inserido manualmente pelo Painel do Usuário.',
-      createdAt: nowIso,
-      updatedAt: nowIso,
-    });
-    setNewReqName('');
-    setNewReqPhone('');
-    setNewReqEmail('');
-    setNewReqVisitors(1);
-    setNewReqMessage('');
-    setShowNewRequestForm(false);
-    setFeedback('Agendamento inserido e incluído no backup em tempo real.');
+    setSavingNewReq(true);
+    try {
+      const result = await onCreateRequest({
+        id: generateSafeDocId(),
+        protocol: generateProtocol(),
+        fullName: newReqName.trim().slice(0, 120),
+        phone: (newReqPhone.trim() || '(00) 00000-0000').slice(0, 30),
+        email: (
+          newReqEmail.trim().toLowerCase() || 'nao-informado@instituto.local'
+        ).slice(0, 120),
+        visitType: newReqType,
+        visitorsCount: Math.max(
+          1,
+          Math.min(20, Math.trunc(Number(newReqVisitors) || 1))
+        ),
+        preferredDate: newReqDate || getTodayIso(),
+        preferredTime: newReqTime,
+        message: newReqMessage.trim().slice(0, 600),
+        lgpdAccepted: true,
+        status: 'Recebido',
+        adminNotes: 'Inserido manualmente pelo Painel do Usuário.',
+        createdAt: nowIso,
+        updatedAt: nowIso,
+      });
+      setNewReqName('');
+      setNewReqPhone('');
+      setNewReqEmail('');
+      setNewReqVisitors(1);
+      setNewReqMessage('');
+      setShowNewRequestForm(false);
+      setFeedback(
+        result.syncedToCloud
+          ? 'Agendamento salvo na nuvem e sincronizado em tempo real.'
+          : 'Agendamento salvo localmente. Conecte sua conta Google para sincronizar na nuvem.'
+      );
+    } catch {
+      setFeedback(
+        'Não foi possível salvar o agendamento agora. Verifique sua conexão e tente novamente.'
+      );
+    } finally {
+      setSavingNewReq(false);
+    }
+  };
+
+  const handleStatusChange = async (id: string, status: VisitStatus) => {
+    try {
+      await onUpdateStatus(id, status);
+      setFeedback(`Status atualizado para "${status}".`);
+    } catch {
+      setFeedback('Erro ao atualizar o status. Verifique sua conexão.');
+    }
+  };
+
+  const handleSaveNotes = async (req: VisitRequest) => {
+    const draft = noteDrafts[req.id];
+    if (draft === undefined || draft === req.adminNotes) return;
+    setSavingNotesId(req.id);
+    try {
+      await onUpdateNotes(req.id, draft);
+      setNoteDrafts((prev) => {
+        const next = { ...prev };
+        delete next[req.id];
+        return next;
+      });
+      setFeedback('Observação interna salva.');
+    } catch {
+      setFeedback('Erro ao salvar a observação. Verifique sua conexão.');
+    } finally {
+      setSavingNotesId(null);
+    }
+  };
+
+  const handleDeleteConfirm = async (id: string) => {
+    try {
+      await onDeleteRequest(id);
+      setConfirmDeleteId(null);
+      setFeedback('Agendamento excluído.');
+    } catch {
+      setFeedback('Erro ao excluir o agendamento. Verifique sua conexão.');
+    }
   };
 
   const handleExportExcel = () => {
@@ -450,6 +616,85 @@ export function UserPanelModal({
           </div>
         </div>
 
+        {/* Barra de sincronização em nuvem (Google Auth + Firestore) */}
+        <div
+          className={`flex flex-wrap items-center justify-between gap-2 border-b px-5 md:px-6 py-2.5 text-xs ${
+            isCloudAdmin
+              ? 'bg-[#0F766E]/8 border-[#0F766E]/20 text-[#0F766E]'
+              : 'bg-[#FFF8E7] border-[#D6B65D]/40 text-[#6B4F0A]'
+          }`}
+        >
+          <div className="flex items-center gap-2 min-w-0">
+            {isCloudAdmin ? (
+              <Cloud className="h-4 w-4 shrink-0" />
+            ) : (
+              <CloudOff className="h-4 w-4 shrink-0" />
+            )}
+            <span className="leading-snug">
+              {!authReady || cloudAdminChecking
+                ? 'Verificando conexão com o banco em nuvem...'
+                : isCloudAdmin
+                  ? `Banco em nuvem conectado em tempo real · ${authUserEmail}`
+                  : authUserEmail
+                    ? `A conta ${authUserEmail} não tem permissão para ler agendamentos. Conecte a conta Google autorizada da clínica.`
+                    : 'Conecte sua conta Google autorizada para receber em tempo real os agendamentos feitos por celulares e outros navegadores.'}
+            </span>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            {isCloudAdmin && (
+              <button
+                type="button"
+                disabled={cloudBusy || cloudLoading}
+                onClick={handleRefreshClick}
+                className="inline-flex items-center gap-1 rounded-md border border-current/25 bg-white/70 px-2.5 py-1.5 text-[11px] font-semibold hover:bg-white disabled:opacity-60 cursor-pointer"
+                title="Buscar agendamentos mais recentes no servidor"
+              >
+                <RefreshCw
+                  className={`h-3 w-3 ${cloudBusy || cloudLoading ? 'animate-spin' : ''}`}
+                />
+                {cloudBusy || cloudLoading ? 'Atualizando...' : 'Atualizar'}
+              </button>
+            )}
+            {isCloudAdmin && pendingLocalCount > 0 && (
+              <button
+                type="button"
+                disabled={cloudBusy}
+                onClick={handleMigrateClick}
+                className="inline-flex items-center gap-1 rounded-md bg-[#1686CF] px-2.5 py-1.5 text-[11px] font-semibold text-white hover:bg-[#102B70] disabled:opacity-60 cursor-pointer"
+              >
+                <Upload className="h-3 w-3" />
+                Enviar {pendingLocalCount} local(is)
+              </button>
+            )}
+            {isCloudAdmin || authUserEmail ? (
+              <button
+                type="button"
+                disabled={cloudBusy}
+                onClick={isCloudAdmin ? handleGoogleDisconnect : handleGoogleConnect}
+                className="rounded-md border border-current/25 bg-white/70 px-2.5 py-1.5 text-[11px] font-semibold hover:bg-white disabled:opacity-60 cursor-pointer"
+              >
+                {isCloudAdmin ? 'Desconectar Google' : 'Trocar conta Google'}
+              </button>
+            ) : (
+              <button
+                type="button"
+                disabled={cloudBusy || !authReady}
+                onClick={handleGoogleConnect}
+                className="rounded-md bg-[#102B70] px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-[#1686CF] disabled:opacity-60 cursor-pointer"
+              >
+                {cloudBusy ? 'Conectando...' : 'Conectar com Google'}
+              </button>
+            )}
+          </div>
+        </div>
+
+        {cloudSyncError && (
+          <div className="bg-red-50 border-b border-red-200 px-6 py-2 text-xs font-medium text-red-800">
+            {cloudSyncError}
+          </div>
+        )}
+
         {feedback && (
           <div className="bg-[#72DCD8]/25 border-b border-[#1686CF]/20 px-6 py-2 text-xs font-medium text-[#102B70]">
             {feedback}
@@ -610,24 +855,28 @@ export function UserPanelModal({
                 </button>
                 <button
                   type="submit"
-                  className="rounded-md bg-[#102B70] px-4 py-2 text-xs font-semibold text-white hover:bg-[#1686CF] cursor-pointer"
+                  disabled={savingNewReq}
+                  className="rounded-md bg-[#102B70] px-4 py-2 text-xs font-semibold text-white hover:bg-[#1686CF] disabled:opacity-60 cursor-pointer"
                 >
-                  Salvar agendamento
+                  {savingNewReq ? 'Salvando...' : 'Salvar agendamento'}
                 </button>
               </div>
             </form>
           )}
 
           {filteredRequests.length === 0 ? (
-            <div className="rounded-xl border border-dashed border-[#102B70]/20 py-14 text-center">
+            <div className="rounded-xl border border-dashed border-[#102B70]/20 py-14 px-4 text-center">
               <p className="font-display text-base font-medium text-[#102B70]">
-                {requests.length === 0
-                  ? 'Nenhuma solicitação registrada ainda.'
-                  : 'Nenhum resultado para o filtro atual.'}
+                {cloudLoading && isCloudAdmin
+                  ? 'Carregando agendamentos da nuvem...'
+                  : requests.length === 0
+                    ? 'Nenhuma solicitação registrada ainda.'
+                    : 'Nenhum resultado para o filtro atual.'}
               </p>
-              <p className="mt-1 text-xs text-[#52627A]">
-                Os agendamentos enviados pelo formulário aparecerão aqui e podem
-                ser exportados em Excel ou PDF.
+              <p className="mt-1 text-xs text-[#52627A] max-w-lg mx-auto leading-relaxed">
+                {cloudLoading && isCloudAdmin
+                  ? 'Aguarde alguns instantes enquanto sincronizamos com o banco de dados.'
+                  : 'Os agendamentos enviados pelo formulário da versão publicada aparecem aqui em tempo real e podem ser exportados em Excel ou PDF.'}
               </p>
             </div>
           ) : (
@@ -681,7 +930,7 @@ export function UserPanelModal({
                       id={`status-${req.id}`}
                       value={req.status}
                       onChange={(e) =>
-                        onUpdateStatus(req.id, e.target.value as VisitStatus)
+                        handleStatusChange(req.id, e.target.value as VisitStatus)
                       }
                       className="rounded-md border border-[#102B70]/20 bg-[#F4F7F9] px-3 py-2 text-sm font-medium text-[#102B70]"
                     >
@@ -702,14 +951,40 @@ export function UserPanelModal({
                     >
                       Observações internas
                     </label>
-                    <input
-                      id={`notes-${req.id}`}
-                      type="text"
-                      value={req.adminNotes}
-                      onChange={(e) => onUpdateNotes(req.id, e.target.value)}
-                      placeholder="Ex.: Retorno agendado com coordenação..."
-                      className="w-full rounded-md border border-[#102B70]/15 bg-[#F4F7F9] px-3 py-2 text-sm text-[#102B70]"
-                    />
+                    <div className="flex items-center gap-2">
+                      <input
+                        id={`notes-${req.id}`}
+                        type="text"
+                        maxLength={1000}
+                        value={noteDrafts[req.id] ?? req.adminNotes}
+                        onChange={(e) =>
+                          setNoteDrafts((prev) => ({
+                            ...prev,
+                            [req.id]: e.target.value,
+                          }))
+                        }
+                        onBlur={() => handleSaveNotes(req)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') {
+                            e.preventDefault();
+                            void handleSaveNotes(req);
+                          }
+                        }}
+                        placeholder="Ex.: Retorno agendado com coordenação..."
+                        className="w-full rounded-md border border-[#102B70]/15 bg-[#F4F7F9] px-3 py-2 text-sm text-[#102B70]"
+                      />
+                      {noteDrafts[req.id] !== undefined &&
+                        noteDrafts[req.id] !== req.adminNotes && (
+                          <button
+                            type="button"
+                            disabled={savingNotesId === req.id}
+                            onClick={() => handleSaveNotes(req)}
+                            className="shrink-0 rounded-md bg-[#1686CF] px-3 py-2 text-xs font-semibold text-white hover:bg-[#102B70] disabled:opacity-60 cursor-pointer"
+                          >
+                            {savingNotesId === req.id ? 'Salvando...' : 'Salvar'}
+                          </button>
+                        )}
+                    </div>
                   </div>
 
                   <div className="md:col-span-4 flex flex-wrap items-center md:justify-end gap-2">
@@ -729,10 +1004,7 @@ export function UserPanelModal({
                       <div className="flex items-center gap-1.5">
                         <button
                           type="button"
-                          onClick={() => {
-                            onDeleteRequest(req.id);
-                            setConfirmDeleteId(null);
-                          }}
+                          onClick={() => handleDeleteConfirm(req.id)}
                           className="rounded-md bg-red-600 px-2.5 py-2 text-xs font-medium text-white hover:bg-red-700 cursor-pointer"
                         >
                           Confirmar

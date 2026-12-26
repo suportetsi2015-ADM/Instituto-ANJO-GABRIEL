@@ -1,6 +1,7 @@
 import { ArrowRight } from 'lucide-react';
 import { buildWhatsAppUrl } from '../data/instituteConfig';
 import { SiteContent } from '../types';
+import { getTextFormatClasses } from '../utils/textFormat';
 
 interface PartnershipsSectionProps {
   content: SiteContent;
@@ -56,13 +57,19 @@ export function PartnershipsSection({
       <div className="relative z-10 mx-auto max-w-7xl px-5 md:px-8">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-start">
           <div className="lg:col-span-5">
-            <p className="text-xs font-semibold tracking-[0.14em] text-[#72DCD8] mb-3">
+            <p
+              className={`text-xs font-semibold tracking-[0.14em] text-[#72DCD8] mb-3 ${getTextFormatClasses(content.textFormats, 'partners.eyebrow')}`}
+            >
               Credenciamento e parcerias
             </p>
-            <h2 className="font-display text-3xl md:text-4xl font-semibold tracking-tight text-white leading-tight">
+            <h2
+              className={`font-display text-3xl md:text-4xl font-semibold tracking-tight text-white leading-tight ${getTextFormatClasses(content.textFormats, 'partners.heading')}`}
+            >
               Juntos podemos transformar mais vidas.
             </h2>
-            <p className="mt-5 text-base leading-relaxed text-white/85 max-w-lg">
+            <p
+              className={`mt-5 text-base leading-relaxed text-white/85 max-w-lg ${getTextFormatClasses(content.textFormats, 'partners.subtitle')}`}
+            >
               Estamos plenamente preparados para atender às exigências técnicas,
               administrativas e assistenciais necessárias ao credenciamento de
               operadoras de saúde e à construção de parcerias institucionais
@@ -93,7 +100,7 @@ export function PartnershipsSection({
           </div>
 
           <div className="lg:col-span-7 divide-y divide-white/15 border-t border-b border-white/15">
-            {COOPERATION_PILLARS.map((pillar) => (
+            {COOPERATION_PILLARS.map((pillar, idx) => (
               <div
                 key={pillar.index}
                 className="py-7 flex flex-col sm:flex-row sm:items-baseline gap-3 sm:gap-8"
@@ -101,11 +108,15 @@ export function PartnershipsSection({
                 <span className="font-display text-sm font-semibold text-[#D6B65D] tabular-nums shrink-0">
                   {pillar.index}.
                 </span>
-                <div>
-                  <h3 className="font-display text-xl font-semibold text-white">
+                <div className="flex-1">
+                  <h3
+                    className={`font-display text-xl font-semibold text-white ${getTextFormatClasses(content.textFormats, `partners.pillar.${idx}.title`)}`}
+                  >
                     {pillar.title}
                   </h3>
-                  <p className="mt-2 text-sm md:text-base leading-relaxed text-white/80">
+                  <p
+                    className={`mt-2 text-sm md:text-base leading-relaxed text-white/80 ${getTextFormatClasses(content.textFormats, `partners.pillar.${idx}.text`)}`}
+                  >
                     {pillar.text}
                   </p>
                 </div>

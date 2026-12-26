@@ -2,6 +2,7 @@ import { ArrowRight } from 'lucide-react';
 import { HERO_MEDIA } from '../data/instituteConfig';
 import { SiteContent } from '../types';
 import { AngelHeroCanvas } from './AngelHeroCanvas';
+import { getTextFormatClasses } from '../utils/textFormat';
 
 interface HeroSectionProps {
   content: SiteContent;
@@ -38,13 +39,19 @@ export function HeroSection({ content, onScheduleClick }: HeroSectionProps) {
         {/* Conteúdo textual principal (sobre o canvas, sem backdrop-blur) */}
         <div className="relative z-10 mx-auto w-full max-w-7xl px-5 md:px-8 py-14 md:py-24 pointer-events-none">
           <div className="max-w-xl pointer-events-auto">
-            <p className="text-xs md:text-sm font-medium tracking-[0.16em] text-[#72DCD8] mb-4">
+            <p
+              className={`text-xs md:text-sm font-medium tracking-[0.16em] text-[#72DCD8] mb-4 ${getTextFormatClasses(content.textFormats, 'hero.concept')}`}
+            >
               {content.concept} · Instituto de Terapias
             </p>
-            <h1 className="font-display text-[clamp(2.25rem,4.4vw,3.75rem)] font-semibold leading-[1.1] tracking-tight text-white">
+            <h1
+              className={`font-display text-[clamp(2.25rem,4.4vw,3.75rem)] font-semibold leading-[1.1] tracking-tight text-white ${getTextFormatClasses(content.textFormats, 'hero.title')}`}
+            >
               {content.heroTitle}
             </h1>
-            <p className="mt-5 text-base md:text-lg leading-relaxed text-white/90 max-w-lg">
+            <p
+              className={`mt-5 text-base md:text-lg leading-relaxed text-white/90 max-w-lg ${getTextFormatClasses(content.textFormats, 'hero.subtitle')}`}
+            >
               {content.heroSubtitle}
             </p>
 
@@ -74,10 +81,19 @@ export function HeroSection({ content, onScheduleClick }: HeroSectionProps) {
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-y-3 gap-x-6 text-xs md:text-sm text-[#52627A]">
             {content.heroHighlights.map((item, idx) => (
               <div key={idx} className="flex flex-col">
-                <span className="font-display font-semibold text-[#102B70] tabular-nums">
+                <span
+                  className={`font-display font-semibold text-[#102B70] tabular-nums ${getTextFormatClasses(content.textFormats, `hero.highlight.${idx}.title`)}`}
+                >
                   {item.title}
                 </span>
-                <span>{item.subtitle}</span>
+                <span
+                  className={getTextFormatClasses(
+                    content.textFormats,
+                    `hero.highlight.${idx}.subtitle`
+                  )}
+                >
+                  {item.subtitle}
+                </span>
               </div>
             ))}
           </div>

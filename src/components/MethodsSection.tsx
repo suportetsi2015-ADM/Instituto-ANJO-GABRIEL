@@ -1,4 +1,5 @@
 import { SiteContent } from '../types';
+import { getTextFormatClasses } from '../utils/textFormat';
 
 interface MethodsSectionProps {
   content: SiteContent;
@@ -14,13 +15,19 @@ export function MethodsSection({ content }: MethodsSectionProps) {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-start">
           {/* Introdução */}
           <div className="lg:col-span-5 lg:sticky lg:top-28">
-            <p className="text-xs font-semibold tracking-[0.14em] text-[#1686CF] mb-3">
+            <p
+              className={`text-xs font-semibold tracking-[0.14em] text-[#1686CF] mb-3 ${getTextFormatClasses(content.textFormats, 'methods.eyebrow')}`}
+            >
               Métodos e técnicas utilizadas
             </p>
-            <h2 className="font-display text-3xl md:text-4xl font-semibold tracking-tight text-[#102B70] leading-tight">
+            <h2
+              className={`font-display text-3xl md:text-4xl font-semibold tracking-tight text-[#102B70] leading-tight ${getTextFormatClasses(content.textFormats, 'methods.heading')}`}
+            >
               Práticas reconhecidas e fundamentadas em evidências científicas.
             </h2>
-            <p className="mt-5 text-base leading-relaxed text-[#52627A]">
+            <p
+              className={`mt-5 text-base leading-relaxed text-[#52627A] ${getTextFormatClasses(content.textFormats, 'methods.subtitle')}`}
+            >
               No {content.fullName}, a comunicação permanente entre as
               especialidades evita a fragmentação do cuidado. Os princípios da{' '}
               <strong className="font-semibold text-[#102B70]">ABA</strong>{' '}
@@ -38,15 +45,21 @@ export function MethodsSection({ content }: MethodsSectionProps) {
                     {method.index}.
                   </span>
                   <div className="flex-1">
-                    <h3 className="font-display text-xl font-semibold text-[#102B70]">
+                    <h3
+                      className={`font-display text-xl font-semibold text-[#102B70] ${getTextFormatClasses(content.textFormats, `method.${method.id}.title`)}`}
+                    >
                       {method.title}
                     </h3>
                     {method.subtitle && (
-                      <p className="text-xs text-[#1686CF] font-medium mt-0.5">
+                      <p
+                        className={`text-xs text-[#1686CF] font-medium mt-0.5 ${getTextFormatClasses(content.textFormats, `method.${method.id}.subtitle`)}`}
+                      >
                         {method.subtitle}
                       </p>
                     )}
-                    <p className="mt-2.5 text-sm md:text-base leading-relaxed text-[#52627A]">
+                    <p
+                      className={`mt-2.5 text-sm md:text-base leading-relaxed text-[#52627A] ${getTextFormatClasses(content.textFormats, `method.${method.id}.description`)}`}
+                    >
                       {method.description}
                     </p>
                     {method.highlights && method.highlights.length > 0 && (

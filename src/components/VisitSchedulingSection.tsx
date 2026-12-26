@@ -14,13 +14,15 @@ import {
   getTodayIso,
   isValidEmail,
 } from '../utils/storage';
+import { getTextFormatClasses } from '../utils/textFormat';
+import { generateSafeDocId } from '../utils/visitRequestsDb';
 
 interface VisitSchedulingSectionProps {
   content: SiteContent;
   preselectedType?: VisitType | null;
   prefilledMessage?: string;
   onPrefillConsumed: () => void;
-  onRequestCreated: (request: VisitRequest) => void;
+  onRequestCreated: (request: VisitRequest) => Promise<VisitRequest>;
   onOpenPrivacy: () => void;
 }
 
@@ -53,6 +55,7 @@ export function VisitSchedulingSection({
   const [websiteTrap, setWebsiteTrap] = useState('');
 
   const [error, setError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
   const [submittedRequest, setSubmittedRequest] = useState<VisitRequest | null>(
     null
   );
@@ -66,8 +69,9 @@ export function VisitSchedulingSection({
     }
   }, [preselectedType, prefilledMessage, onPrefillConsumed]);
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (submitting) return;
     setError(null);
 
     // Proteção anti-spam silenciosa
@@ -105,16 +109,16 @@ export function VisitSchedulingSection({
 
     const nowIso = new Date().toISOString();
     const newRequest: VisitRequest = {
-      id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+      id: generateSafeDocId(),
       protocol: generateProtocol(),
-      fullName: fullName.trim(),
-      phone: phone.trim(),
-      email: email.trim().toLowerCase(),
+      fullName: fullName.trim().slice(0, 120),
+      phone: phone.trim().slice(0, 30),
+      email: email.trim().toLowerCase().slice(0, 120),
       visitType,
-      visitorsCount: Math.max(1, Math.min(10, Number(visitorsCount) || 1)),
+      visitorsCount: Math.max(1, Math.min(10, Math.trunc(Number(visitorsCount) || 1))),
       preferredDate,
       preferredTime,
-      message: message.trim(),
+      message: message.trim().slice(0, 600),
       lgpdAccepted: true,
       status: 'Recebido',
       adminNotes: '',
@@ -122,15 +126,35 @@ export function VisitSchedulingSection({
       updatedAt: nowIso,
     };
 
-    onRequestCreated(newRequest);
-    setSubmittedRequest(newRequest);
-    setFullName('');
-    setPhone('');
-    setEmail('');
-    setVisitorsCount(1);
-    setPreferredDate('');
-    setMessage('');
-    setLgpdAccepted(false);
+    setSubmitting(true);
+    try {
+      const saved = await onRequestCreated(newRequest);
+      setSubmittedRequest(saved);
+      setFullName('');
+      setPhone('');
+      setEmail('');
+      setVisitorsCount(1);
+      setPreferredDate('');
+      setMessage('');
+      setLgpdAccepted(false);
+    } catch (err) {
+      const rawMessage = err instanceof Error ? err.message : '';
+      if (rawMessage.toLowerCase().includes('offline')) {
+        setError(
+          'Sem conexão com a internet no momento. Verifique sua rede e tente enviar novamente.'
+        );
+      } else if (rawMessage.toLowerCase().includes('quota')) {
+        setError(
+          'O sistema atingiu temporariamente o limite diário de registros. Por favor, envie seu agendamento pelo WhatsApp.'
+        );
+      } else {
+        setError(
+          'Não foi possível registrar sua solicitação agora. Tente novamente em instantes ou fale conosco pelo WhatsApp.'
+        );
+      }
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -142,33 +166,47 @@ export function VisitSchedulingSection({
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-start">
           {/* Orientações laterais */}
           <div className="lg:col-span-5">
-            <p className="text-xs font-semibold tracking-[0.14em] text-[#1686CF] mb-3">
+            <p
+              className={`text-xs font-semibold tracking-[0.14em] text-[#1686CF] mb-3 ${getTextFormatClasses(content.textFormats, 'scheduling.eyebrow')}`}
+            >
               Agendamento de visitas
             </p>
-            <h2 className="font-display text-3xl md:text-4xl font-semibold tracking-tight text-[#102B70] leading-tight">
+            <h2
+              className={`font-display text-3xl md:text-4xl font-semibold tracking-tight text-[#102B70] leading-tight ${getTextFormatClasses(content.textFormats, 'scheduling.heading')}`}
+            >
               Venha conhecer o Anjo Gabriel.
             </h2>
-            <p className="mt-5 text-base leading-relaxed text-[#52627A]">
+            <p
+              className={`mt-5 text-base leading-relaxed text-[#52627A] ${getTextFormatClasses(content.textFormats, 'scheduling.subtitle')}`}
+            >
               Será um prazer receber você, apresentar nossa estrutura, explicar
               nossa proposta de atendimento e esclarecer suas dúvidas.
             </p>
 
             <div className="mt-8 pt-6 border-t border-[#102B70]/12 space-y-5 text-sm text-[#52627A]">
               <div>
-                <h3 className="font-display font-semibold text-[#102B70] mb-1">
+                <h3
+                  className={`font-display font-semibold text-[#102B70] mb-1 ${getTextFormatClasses(content.textFormats, 'scheduling.confirmationTitle')}`}
+                >
                   Confirmação pela equipe
                 </h3>
-                <p className="leading-relaxed">
+                <p
+                  className={`leading-relaxed ${getTextFormatClasses(content.textFormats, 'scheduling.confirmationText')}`}
+                >
                   O envio do formulário registra uma solicitação de visita. A
                   data e o horário somente serão confirmados após contato direto
                   da nossa equipe de acolhimento.
                 </p>
               </div>
               <div>
-                <h3 className="font-display font-semibold text-[#102B70] mb-1">
+                <h3
+                  className={`font-display font-semibold text-[#102B70] mb-1 ${getTextFormatClasses(content.textFormats, 'scheduling.lgpdTitle')}`}
+                >
                   Privacidade e proteção de dados (LGPD)
                 </h3>
-                <p className="leading-relaxed">
+                <p
+                  className={`leading-relaxed ${getTextFormatClasses(content.textFormats, 'scheduling.lgpdText')}`}
+                >
                   Coletamos apenas o mínimo necessário para o contato inicial.
                   Por segurança,{' '}
                   <strong className="font-semibold text-[#102B70]">
@@ -268,9 +306,13 @@ export function VisitSchedulingSection({
                     <label htmlFor="website_trap">Não preencha este campo</label>
                     <input
                       id="website_trap"
+                      name="ag_hp_field"
                       type="text"
                       tabIndex={-1}
                       autoComplete="off"
+                      data-lpignore="true"
+                      data-1p-ignore="true"
+                      data-form-type="other"
                       value={websiteTrap}
                       onChange={(e) => setWebsiteTrap(e.target.value)}
                     />
@@ -285,13 +327,15 @@ export function VisitSchedulingSection({
                     </label>
                     <input
                       id="fullName"
+                      name="fullName"
                       type="text"
                       required
+                      autoComplete="name"
                       maxLength={120}
                       value={fullName}
                       onChange={(e) => setFullName(e.target.value)}
                       placeholder="Como podemos chamar você?"
-                      className="w-full rounded-md border border-[#102B70]/20 bg-white px-4 py-2.5 text-sm text-[#102B70] placeholder:text-[#52627A]/60 focus:border-[#1686CF] focus:outline-none focus:ring-2 focus:ring-[#1686CF]/20"
+                      className="w-full rounded-md border border-[#102B70]/20 bg-white px-4 py-2.5 text-base sm:text-sm text-[#102B70] placeholder:text-[#52627A]/60 focus:border-[#1686CF] focus:outline-none focus:ring-2 focus:ring-[#1686CF]/20"
                     />
                   </div>
 
@@ -306,15 +350,17 @@ export function VisitSchedulingSection({
                       </label>
                       <input
                         id="phone"
+                        name="phone"
                         type="tel"
                         required
+                        autoComplete="tel"
                         inputMode="tel"
                         value={phone}
                         onChange={(e) =>
                           setPhone(formatBrazilianPhone(e.target.value))
                         }
                         placeholder="(00) 00000-0000"
-                        className="w-full rounded-md border border-[#102B70]/20 bg-white px-4 py-2.5 text-sm text-[#102B70] tabular-nums placeholder:text-[#52627A]/60 focus:border-[#1686CF] focus:outline-none focus:ring-2 focus:ring-[#1686CF]/20"
+                        className="w-full rounded-md border border-[#102B70]/20 bg-white px-4 py-2.5 text-base sm:text-sm text-[#102B70] tabular-nums placeholder:text-[#52627A]/60 focus:border-[#1686CF] focus:outline-none focus:ring-2 focus:ring-[#1686CF]/20"
                       />
                     </div>
 
@@ -327,13 +373,16 @@ export function VisitSchedulingSection({
                       </label>
                       <input
                         id="email"
+                        name="email"
                         type="email"
                         required
+                        autoComplete="email"
+                        inputMode="email"
                         maxLength={120}
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
                         placeholder="seu@email.com"
-                        className="w-full rounded-md border border-[#102B70]/20 bg-white px-4 py-2.5 text-sm text-[#102B70] placeholder:text-[#52627A]/60 focus:border-[#1686CF] focus:outline-none focus:ring-2 focus:ring-[#1686CF]/20"
+                        className="w-full rounded-md border border-[#102B70]/20 bg-white px-4 py-2.5 text-base sm:text-sm text-[#102B70] placeholder:text-[#52627A]/60 focus:border-[#1686CF] focus:outline-none focus:ring-2 focus:ring-[#1686CF]/20"
                       />
                     </div>
                   </div>
@@ -352,7 +401,7 @@ export function VisitSchedulingSection({
                         onChange={(e) =>
                           setVisitType(e.target.value as VisitType)
                         }
-                        className="w-full rounded-md border border-[#102B70]/20 bg-white px-4 py-2.5 text-sm text-[#102B70] focus:border-[#1686CF] focus:outline-none focus:ring-2 focus:ring-[#1686CF]/20"
+                        className="w-full rounded-md border border-[#102B70]/20 bg-white px-4 py-2.5 text-base sm:text-sm text-[#102B70] focus:border-[#1686CF] focus:outline-none focus:ring-2 focus:ring-[#1686CF]/20"
                       >
                         {VISIT_TYPES.map((type) => (
                           <option key={type} value={type}>
@@ -372,13 +421,14 @@ export function VisitSchedulingSection({
                       <input
                         id="visitorsCount"
                         type="number"
+                        inputMode="numeric"
                         min={1}
                         max={10}
                         value={visitorsCount}
                         onChange={(e) =>
                           setVisitorsCount(Number(e.target.value) || 1)
                         }
-                        className="w-full rounded-md border border-[#102B70]/20 bg-white px-4 py-2.5 text-sm text-[#102B70] tabular-nums focus:border-[#1686CF] focus:outline-none focus:ring-2 focus:ring-[#1686CF]/20"
+                        className="w-full rounded-md border border-[#102B70]/20 bg-white px-4 py-2.5 text-base sm:text-sm text-[#102B70] tabular-nums focus:border-[#1686CF] focus:outline-none focus:ring-2 focus:ring-[#1686CF]/20"
                       />
                     </div>
                   </div>
@@ -398,7 +448,7 @@ export function VisitSchedulingSection({
                         min={getTodayIso()}
                         value={preferredDate}
                         onChange={(e) => setPreferredDate(e.target.value)}
-                        className="w-full rounded-md border border-[#102B70]/20 bg-white px-4 py-2.5 text-sm text-[#102B70] tabular-nums focus:border-[#1686CF] focus:outline-none focus:ring-2 focus:ring-[#1686CF]/20"
+                        className="w-full rounded-md border border-[#102B70]/20 bg-white px-4 py-2.5 text-base sm:text-sm text-[#102B70] tabular-nums focus:border-[#1686CF] focus:outline-none focus:ring-2 focus:ring-[#1686CF]/20"
                       />
                     </div>
 
@@ -415,7 +465,7 @@ export function VisitSchedulingSection({
                         onChange={(e) =>
                           setPreferredTime(e.target.value as PreferredTimeSlot)
                         }
-                        className="w-full rounded-md border border-[#102B70]/20 bg-white px-4 py-2.5 text-sm text-[#102B70] focus:border-[#1686CF] focus:outline-none focus:ring-2 focus:ring-[#1686CF]/20"
+                        className="w-full rounded-md border border-[#102B70]/20 bg-white px-4 py-2.5 text-base sm:text-sm text-[#102B70] focus:border-[#1686CF] focus:outline-none focus:ring-2 focus:ring-[#1686CF]/20"
                       >
                         {TIME_SLOTS.map((slot) => (
                           <option key={slot} value={slot}>
@@ -440,7 +490,7 @@ export function VisitSchedulingSection({
                       value={message}
                       onChange={(e) => setMessage(e.target.value)}
                       placeholder="Conte brevemente o motivo da visita (sem incluir dados clínicos sensíveis)."
-                      className="w-full rounded-md border border-[#102B70]/20 bg-white px-4 py-2.5 text-sm text-[#102B70] placeholder:text-[#52627A]/60 focus:border-[#1686CF] focus:outline-none focus:ring-2 focus:ring-[#1686CF]/20 resize-y"
+                      className="w-full rounded-md border border-[#102B70]/20 bg-white px-4 py-2.5 text-base sm:text-sm text-[#102B70] placeholder:text-[#52627A]/60 focus:border-[#1686CF] focus:outline-none focus:ring-2 focus:ring-[#1686CF]/20 resize-y"
                     />
                   </div>
 
@@ -481,9 +531,12 @@ export function VisitSchedulingSection({
                   <div className="pt-2 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                     <button
                       type="submit"
-                      className="inline-flex items-center justify-center rounded-md bg-[#1686CF] px-7 py-3.5 text-sm font-semibold text-white whitespace-nowrap transition-colors duration-150 hover:bg-[#102B70] cursor-pointer"
+                      disabled={submitting}
+                      className="inline-flex items-center justify-center rounded-md bg-[#1686CF] px-7 py-3.5 text-sm font-semibold text-white whitespace-nowrap transition-colors duration-150 hover:bg-[#102B70] disabled:opacity-60 disabled:cursor-wait cursor-pointer"
                     >
-                      Solicitar agendamento de visita
+                      {submitting
+                        ? 'Enviando solicitação...'
+                        : 'Solicitar agendamento de visita'}
                     </button>
                     <p className="text-xs text-[#52627A]">
                       Sujeito à confirmação da equipe.

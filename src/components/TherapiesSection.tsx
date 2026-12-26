@@ -4,6 +4,7 @@ import { THERAPY_CATEGORIES } from '../data/instituteConfig';
 import { SiteContent, TherapyModality } from '../types';
 import { SafeImage } from './SafeImage';
 import { resolveAssetUrl } from '../utils/assets';
+import { getTextFormatClasses } from '../utils/textFormat';
 
 interface TherapiesSectionProps {
   content: SiteContent;
@@ -29,13 +30,19 @@ export function TherapiesSection({
       <div className="mx-auto max-w-7xl px-5 md:px-8">
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-8 mb-12">
           <div className="max-w-2xl">
-            <p className="text-xs font-semibold tracking-[0.14em] text-[#1686CF] mb-3 tabular-nums">
+            <p
+              className={`text-xs font-semibold tracking-[0.14em] text-[#1686CF] mb-3 tabular-nums ${getTextFormatClasses(content.textFormats, 'therapies.eyebrow')}`}
+            >
               Equipe multidisciplinar · {content.therapies.length} especialidades
             </p>
-            <h2 className="font-display text-3xl md:text-4xl font-semibold tracking-tight text-[#102B70]">
+            <h2
+              className={`font-display text-3xl md:text-4xl font-semibold tracking-tight text-[#102B70] ${getTextFormatClasses(content.textFormats, 'therapies.heading')}`}
+            >
               Especialidades integradas para o desenvolvimento integral.
             </h2>
-            <p className="mt-4 text-base text-[#52627A] leading-relaxed">
+            <p
+              className={`mt-4 text-base text-[#52627A] leading-relaxed ${getTextFormatClasses(content.textFormats, 'therapies.subtitle')}`}
+            >
               Contamos com profissionais habilitados e registrados em seus
               Conselhos de Classe, atuando de forma integrada e baseada em
               evidências científicas em planos terapêuticos individualizados.
@@ -113,15 +120,21 @@ export function TherapiesSection({
                   <span>{therapy.category}</span>
                 </p>
 
-                <h3 className="font-display text-xl font-semibold text-[#102B70] leading-snug">
+                <h3
+                  className={`font-display text-xl font-semibold text-[#102B70] leading-snug ${getTextFormatClasses(content.textFormats, `therapy.${therapy.id}.title`)}`}
+                >
                   {therapy.title}
                 </h3>
 
-                <p className="mt-3 text-sm leading-relaxed text-[#52627A]">
+                <p
+                  className={`mt-3 text-sm leading-relaxed text-[#52627A] ${getTextFormatClasses(content.textFormats, `therapy.${therapy.id}.summary`)}`}
+                >
                   {therapy.summary}
                 </p>
 
-                <p className="mt-2.5 text-xs leading-relaxed text-[#52627A]/90 flex-1">
+                <p
+                  className={`mt-2.5 text-xs leading-relaxed text-[#52627A]/90 flex-1 ${getTextFormatClasses(content.textFormats, `therapy.${therapy.id}.details`)}`}
+                >
                   {therapy.details}
                 </p>
 

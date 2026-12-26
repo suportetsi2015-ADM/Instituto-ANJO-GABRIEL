@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import { buildWhatsAppUrl } from '../data/instituteConfig';
 import { SiteContent } from '../types';
+import { getTextFormatClasses } from '../utils/textFormat';
 
 interface ContactSectionProps {
   content: SiteContent;
@@ -22,13 +23,19 @@ export function ContactSection({ content }: ContactSectionProps) {
     >
       <div className="mx-auto max-w-7xl px-5 md:px-8">
         <div className="max-w-2xl mb-12">
-          <p className="text-xs font-semibold tracking-[0.14em] text-[#1686CF] mb-3">
+          <p
+            className={`text-xs font-semibold tracking-[0.14em] text-[#1686CF] mb-3 ${getTextFormatClasses(content.textFormats, 'contact.eyebrow')}`}
+          >
             Contato e localização
           </p>
-          <h2 className="font-display text-3xl md:text-4xl font-semibold tracking-tight text-[#102B70]">
+          <h2
+            className={`font-display text-3xl md:text-4xl font-semibold tracking-tight text-[#102B70] ${getTextFormatClasses(content.textFormats, 'contact.heading')}`}
+          >
             Estamos esperando por você.
           </h2>
-          <p className="mt-4 text-base text-[#52627A] leading-relaxed">
+          <p
+            className={`mt-4 text-base text-[#52627A] leading-relaxed ${getTextFormatClasses(content.textFormats, 'contact.subtitle')}`}
+          >
             Entre em contato pelos nossos canais oficiais para dúvidas sobre
             atendimento, agendamento de visitas ou parcerias institucionais.
           </p>
