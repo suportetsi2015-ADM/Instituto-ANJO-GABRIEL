@@ -2,6 +2,8 @@ import { ChangeEvent, FormEvent, useEffect, useState } from 'react';
 import {
   AlignLeft,
   Check,
+  Cloud,
+  CloudOff,
   Copy,
   Database,
   Download,
@@ -59,7 +61,14 @@ interface AdminPanelPageProps {
   autoBackupEnabled: boolean;
   lastBackupSavedAt: string | null;
   initialUnlocked?: boolean;
+  authReady: boolean;
+  authUserEmail: string | null;
+  isCloudAdmin: boolean;
+  cloudAdminChecking: boolean;
   onBackToSite?: () => void;
+  onGoogleSignIn: () => Promise<void>;
+  onGoogleSignOut: () => Promise<void>;
+  onPublishContentToCloud: (next: SiteContent) => Promise<void>;
   onUpdateContent: (next: SiteContent) => void;
   onResetContent: () => void;
   onToggleAutoBackup: (enabled: boolean) => void;
@@ -198,7 +207,14 @@ export function AdminPanelPage({
   autoBackupEnabled,
   lastBackupSavedAt,
   initialUnlocked = false,
+  authReady,
+  authUserEmail,
+  isCloudAdmin,
+  cloudAdminChecking,
   onBackToSite,
+  onGoogleSignIn,
+  onGoogleSignOut,
+  onPublishContentToCloud,
   onUpdateContent,
   onResetContent,
   onToggleAutoBackup,
@@ -225,6 +241,8 @@ export function AdminPanelPage({
   const [feedback, setFeedback] = useState<string | null>(null);
   const [manualBackupLabel, setManualBackupLabel] = useState('');
   const [linkCopied, setLinkCopied] = useState(false);
+  const [cloudBusy, setCloudBusy] = useState(false);
+  const [savingAll, setSavingAll] = useState(false);
 
   const baseUrl = import.meta.env.BASE_URL || '/';
   const normalizedBase = baseUrl.endsWith('/') ? baseUrl : `${baseUrl}/`;
@@ -326,28 +344,110 @@ export function AdminPanelPage({
     window.location.href = `${window.location.origin}${normalizedBase}`;
   };
 
-  const handleSaveAll = () => {
+  const handleGoogleConnect = async () => {
+    if (cloudBusy) return;
+    setCloudBusy(true);
+    try {
+      await onGoogleSignIn();
+    } catch (err) {
+      const msg = err instanceof Error ? err.message.toLowerCase() : '';
+      if (msg.includes('popup-closed')) {
+        setFeedback('Janela de login fechada antes da conclusão.');
+      } else if (msg.includes('popup-blocked')) {
+        setFeedback(
+          'O navegador bloqueou a janela do Google. Permita pop-ups e tente novamente.'
+        );
+      } else {
+        setFeedback(
+          'Não foi possível conectar a conta Google agora. Tente novamente.'
+        );
+      }
+    } finally {
+      setCloudBusy(false);
+    }
+  };
+
+  const handleGoogleDisconnect = async () => {
+    if (cloudBusy) return;
+    setCloudBusy(true);
+    try {
+      await onGoogleSignOut();
+      setFeedback('Conta Google desconectada.');
+    } catch {
+      setFeedback('Não foi possível desconectar a conta Google.');
+    } finally {
+      setCloudBusy(false);
+    }
+  };
+
+  const handleSaveAll = async () => {
+    if (savingAll) return;
+    setSavingAll(true);
     const contentSaved = saveSiteContent(content);
     saveVisitRequests(requests);
-    if (!contentSaved) {
+
+    let publishedToCloud = false;
+    let cloudError: string | null = null;
+    if (isCloudAdmin) {
+      try {
+        await onPublishContentToCloud(content);
+        publishedToCloud = true;
+      } catch (err) {
+        const msg = err instanceof Error ? err.message.toLowerCase() : '';
+        if (msg.includes('quota')) {
+          cloudError =
+            'Limite diário gratuito do banco de dados atingido. Salvo localmente neste navegador.';
+        } else if (msg.includes('offline')) {
+          cloudError =
+            'Sem conexão com a internet para publicar na nuvem. Salvo localmente.';
+        } else {
+          cloudError =
+            'Não foi possível publicar na nuvem agora. Verifique sua conexão e permissões.';
+        }
+      }
+    }
+
+    onCreateManualBackup(
+      `Salvamento manual (${new Date().toLocaleString('pt-BR')})`
+    );
+    setSavingAll(false);
+
+    if (publishedToCloud) {
       setFeedback(
-        'Atenção: limite de armazenamento do navegador atingido. Remova fotos muito grandes ou use URLs HTTPS e exporte um backup.'
+        contentSaved
+          ? 'Todas as alterações (cabeçalho, rodapé e textos) foram salvas e publicadas para todos os navegadores!'
+          : 'Publicado para todos os navegadores! (Atenção: limite local atingido para fotos base64 muito grandes.)'
       );
       return;
     }
-    const saved = onCreateManualBackup(
-      `Salvamento manual (${new Date().toLocaleString('pt-BR')})`
-    );
+
+    if (cloudError) {
+      setFeedback(cloudError);
+      return;
+    }
+
+    if (!contentSaved) {
+      setFeedback(
+        'Atenção: limite de armazenamento local atingido. Conecte sua conta Google acima para publicar textos/rodapé na nuvem.'
+      );
+      return;
+    }
+
     setFeedback(
-      saved
-        ? 'Todas as alterações foram salvas e registradas no backup com sucesso.'
-        : 'Todas as alterações foram salvas neste navegador (sem espaço para novo snapshot de backup).'
+      'Salvo apenas neste navegador. Conecte sua conta Google na barra acima para publicar em todos os navegadores.'
     );
   };
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
     saveSiteContent(content);
     saveVisitRequests(requests);
+    if (isCloudAdmin) {
+      try {
+        await onPublishContentToCloud(content);
+      } catch {
+        // Mantém salvo localmente mesmo se offline ao sair
+      }
+    }
     setUnlocked(false);
     setPasswordInput('');
     setAuthError('');
@@ -509,11 +609,12 @@ export function AdminPanelPage({
             <button
               type="button"
               onClick={handleSaveAll}
-              className="inline-flex items-center gap-1.5 rounded-md bg-[#0F766E] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[#115E59] transition-colors cursor-pointer"
-              title="Salvar todas as alterações agora"
+              disabled={savingAll}
+              className="inline-flex items-center gap-1.5 rounded-md bg-[#0F766E] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[#115E59] transition-colors disabled:opacity-60 cursor-pointer"
+              title="Salvar todas as alterações e publicar na nuvem"
             >
               <Save className="h-3.5 w-3.5" />
-              Salvar
+              {savingAll ? 'Salvando...' : 'Salvar'}
             </button>
 
             <button
@@ -533,6 +634,55 @@ export function AdminPanelPage({
             >
               <LogOut className="h-3.5 w-3.5" />
               Sair
+            </button>
+          </div>
+        </div>
+
+        {/* Barra de publicação em nuvem (sincroniza cabeçalho, rodapé e textos em todos os navegadores) */}
+        <div
+          className={`border-t px-4 md:px-6 py-2 text-[11px] ${
+            isCloudAdmin
+              ? 'bg-[#0F766E]/90 border-white/10 text-white'
+              : 'bg-[#FFF8E7] border-[#D6B65D]/40 text-[#6B4F0A]'
+          }`}
+        >
+          <div className="mx-auto max-w-7xl flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0">
+              {isCloudAdmin ? (
+                <Cloud className="h-3.5 w-3.5 shrink-0" />
+              ) : (
+                <CloudOff className="h-3.5 w-3.5 shrink-0" />
+              )}
+              <span className="leading-snug">
+                {!authReady || cloudAdminChecking
+                  ? 'Verificando conexão com a nuvem...'
+                  : isCloudAdmin
+                    ? `Publicação global ativa (${authUserEmail}) — clique em "Salvar" para atualizar cabeçalho, rodapé e textos em todos os navegadores.`
+                    : authUserEmail
+                      ? `A conta ${authUserEmail} não tem permissão para publicar alterações globais. Use a conta autorizada da clínica.`
+                      : 'Sem conexão Google: alterações ficam apenas neste navegador. Conecte a conta autorizada para atualizar cabeçalho, rodapé e textos em todos os navegadores.'}
+              </span>
+            </div>
+
+            <button
+              type="button"
+              disabled={cloudBusy || !authReady}
+              onClick={
+                isCloudAdmin ? handleGoogleDisconnect : handleGoogleConnect
+              }
+              className={`shrink-0 rounded-md px-2.5 py-1 text-[11px] font-semibold disabled:opacity-60 cursor-pointer ${
+                isCloudAdmin
+                  ? 'border border-white/30 bg-white/15 text-white hover:bg-white/25'
+                  : 'bg-[#102B70] text-white hover:bg-[#1686CF]'
+              }`}
+            >
+              {cloudBusy
+                ? 'Aguarde...'
+                : isCloudAdmin
+                  ? 'Desconectar Google'
+                  : authUserEmail
+                    ? 'Trocar conta Google'
+                    : 'Conectar com Google'}
             </button>
           </div>
         </div>

@@ -45,6 +45,10 @@ import {
   saveVisitRequests,
 } from './utils/storage';
 import {
+  saveSiteContentToCloud,
+  subscribeSiteContentPublic,
+} from './utils/siteContentDb';
+import {
   checkUserIsAuthorizedAdmin,
   deleteVisitRequestDoc,
   fetchVisitRequestsOnce,
@@ -114,6 +118,17 @@ export default function App({ forceAdminPage = false }: AppProps = {}) {
 
   const didMountRef = useRef(false);
   const skipNextAutoBackupRef = useRef(false);
+  const siteContentRef = useRef<SiteContent>(siteContent);
+  const isAdminRouteRef = useRef<boolean>(isAdminRoute);
+  const loadedInitialCloudSettingsRef = useRef(false);
+
+  useEffect(() => {
+    siteContentRef.current = siteContent;
+  }, [siteContent]);
+
+  useEffect(() => {
+    isAdminRouteRef.current = isAdminRoute;
+  }, [isAdminRoute]);
 
   const handleOpenAdmin = useCallback((alreadyUnlocked = false) => {
     setUserPanelOpen(false);
@@ -282,6 +297,23 @@ export default function App({ forceAdminPage = false }: AppProps = {}) {
     );
     return unsubscribe;
   }, [authReady, authUser, isCloudAdmin]);
+
+  // Carrega e escuta em tempo real as configurações públicas (cabeçalho, rodapé, textos)
+  useEffect(() => {
+    const unsubscribe = subscribeSiteContentPublic(
+      () => siteContentRef.current,
+      (merged) => {
+        // No Painel do Administrador, aplica apenas a carga inicial para não sobrescrever digitação em andamento
+        if (isAdminRouteRef.current && loadedInitialCloudSettingsRef.current) {
+          return;
+        }
+        loadedInitialCloudSettingsRef.current = true;
+        skipNextAutoBackupRef.current = true;
+        setSiteContent(merged);
+      }
+    );
+    return unsubscribe;
+  }, []);
 
   // Persistência local (apenas registros legados / conteúdo do site / preferências)
   useEffect(() => {
@@ -457,6 +489,14 @@ export default function App({ forceAdminPage = false }: AppProps = {}) {
     return migrated;
   }, [isCloudAdmin, localRequests]);
 
+  const handlePublishContentToCloud = useCallback(
+    async (next: SiteContent): Promise<void> => {
+      await saveSiteContentToCloud(next);
+      loadedInitialCloudSettingsRef.current = true;
+    },
+    []
+  );
+
   const handleUpdateContent = useCallback((next: SiteContent) => {
     setSiteContent(next);
   }, []);
@@ -519,7 +559,14 @@ export default function App({ forceAdminPage = false }: AppProps = {}) {
         autoBackupEnabled={autoBackupEnabled}
         lastBackupSavedAt={lastBackupSavedAt}
         initialUnlocked={adminUnlockedFromGate}
+        authReady={authReady}
+        authUserEmail={authUser?.email ?? null}
+        isCloudAdmin={isCloudAdmin}
+        cloudAdminChecking={cloudAdminChecking}
         onBackToSite={handleBackToSite}
+        onGoogleSignIn={handleGoogleSignIn}
+        onGoogleSignOut={handleGoogleSignOut}
+        onPublishContentToCloud={handlePublishContentToCloud}
         onUpdateContent={handleUpdateContent}
         onResetContent={handleResetContent}
         onToggleAutoBackup={setAutoBackupEnabled}

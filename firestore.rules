@@ -224,5 +224,130 @@ service cloud.firestore {
       allow update: if false;
       allow delete: if isValidId(adminUid) && isBootstrapAdmin();
     }
+
+    // ---------------------------------------------------------
+    // Validation Blueprint: SiteSettings (One Page public content)
+    // ---------------------------------------------------------
+    function hasExactSiteSettingsKeys(data) {
+      let allowedKeys = [
+        'brandName',
+        'fullName',
+        'cnpj',
+        'foundedAt',
+        'concept',
+        'slogan',
+        'closingPhrase',
+        'logoImage',
+        'headerCtaLabel',
+        'privacyLabel',
+        'copyrightText',
+        'animateWings',
+        'heroTitle',
+        'heroSubtitle',
+        'heroPrimaryCta',
+        'heroSecondaryCta',
+        'heroHighlights',
+        'historyHeading',
+        'historyParagraphs',
+        'historyQuote',
+        'historyPhoto',
+        'historyPhotoCaption',
+        'whatsappNumber',
+        'whatsappDisplay',
+        'phoneDisplay',
+        'email',
+        'addressLine',
+        'addressCityState',
+        'footerAddress',
+        'openingHours',
+        'googleMapsUrl',
+        'mapEmbedUrl',
+        'instagramHandle',
+        'instagramUrl',
+        'defaultWhatsAppMessage',
+        'therapies',
+        'methods',
+        'structurePhotos',
+        'leadership',
+        'textFormats',
+        'updatedAt'
+      ];
+      return data.keys().hasAll(allowedKeys) && data.keys().hasOnly(allowedKeys);
+    }
+
+    function isStrMax(val, maxLen) {
+      return val is string && val.size() <= maxLen;
+    }
+
+    function isValidSiteSettings(data) {
+      return hasExactSiteSettingsKeys(data)
+        && isStrMax(data.brandName, 120)
+        && isStrMax(data.fullName, 180)
+        && isStrMax(data.cnpj, 40)
+        && isStrMax(data.foundedAt, 80)
+        && isStrMax(data.concept, 180)
+        && isStrMax(data.slogan, 240)
+        && isStrMax(data.closingPhrase, 300)
+        && isStrMax(data.logoImage, 600)
+        && isStrMax(data.headerCtaLabel, 80)
+        && isStrMax(data.privacyLabel, 120)
+        && isStrMax(data.copyrightText, 240)
+        && data.animateWings is bool
+        && isStrMax(data.heroTitle, 200)
+        && isStrMax(data.heroSubtitle, 600)
+        && isStrMax(data.heroPrimaryCta, 80)
+        && isStrMax(data.heroSecondaryCta, 80)
+        && data.heroHighlights is list && data.heroHighlights.size() <= 8
+        && isStrMax(data.historyHeading, 240)
+        && data.historyParagraphs is list && data.historyParagraphs.size() <= 20
+        && isStrMax(data.historyQuote, 400)
+        && isStrMax(data.historyPhoto, 600)
+        && isStrMax(data.historyPhotoCaption, 300)
+        && isStrMax(data.whatsappNumber, 30)
+        && isStrMax(data.whatsappDisplay, 40)
+        && isStrMax(data.phoneDisplay, 40)
+        && isStrMax(data.email, 120)
+        && isStrMax(data.addressLine, 240)
+        && isStrMax(data.addressCityState, 200)
+        && isStrMax(data.footerAddress, 300)
+        && data.openingHours is list && data.openingHours.size() <= 10
+        && isStrMax(data.googleMapsUrl, 600)
+        && isStrMax(data.mapEmbedUrl, 600)
+        && isStrMax(data.instagramHandle, 120)
+        && isStrMax(data.instagramUrl, 400)
+        && isStrMax(data.defaultWhatsAppMessage, 600)
+        && data.therapies is list && data.therapies.size() <= 30
+        && data.methods is list && data.methods.size() <= 30
+        && data.structurePhotos is list && data.structurePhotos.size() <= 40
+        && data.leadership is list && data.leadership.size() <= 20
+        && data.textFormats is map && data.textFormats.size() <= 200
+        && data.updatedAt is timestamp;
+    }
+
+    // ---------------------------------------------------------
+    // Collection: /siteSettings/{docId}
+    // Public institutional website content (header, footer, copy, contacts).
+    // Readable by all browsers; writable ONLY by verified admins.
+    // ---------------------------------------------------------
+    match /siteSettings/{docId} {
+      allow get: if isValidId(docId) && docId == 'public';
+      allow list: if false;
+
+      allow create: if isValidId(docId)
+        && docId == 'public'
+        && isVerified()
+        && isValidSiteSettings(incoming())
+        && isAdmin()
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(docId)
+        && docId == 'public'
+        && isVerified()
+        && isValidSiteSettings(incoming())
+        && isAdmin()
+        && incoming().updatedAt == request.time;
+
+      allow delete: if false;
+    }
   }
 }
